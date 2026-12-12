@@ -2,7 +2,7 @@
 
 API of Finora, a personal finance application (NestJS, Prisma, PostgreSQL, Redis). The frontend lives in `../finora-frontend`.
 
-Health checks work. Auth and current-user routes are a contract only: they validate the request and answer `501`.
+Health checks, sign-up and email confirmation work. The other auth routes and the current-user routes are a contract only: they validate the request and answer `501`.
 
 ```bash
 pnpm install

@@ -21,6 +21,18 @@ export const envSchema = z.object({
   DATABASE_URL: z.string(),
   // Redis
   REDIS_URL: z.string(),
+  // Signs access tokens and keys the hashes of emailed codes
+  AUTH_SECRET: z.string().min(32),
+  // Email (SMTP); the defaults match the local mail catcher
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.string().default('1025').transform(Number),
+  SMTP_SECURE: z
+    .string()
+    .default('false')
+    .transform((val) => val === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().default('Finora <no-reply@finora.local>'),
   // Rate limiting
   DISABLE_RATE_LIMITING: z
     .string()

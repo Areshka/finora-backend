@@ -1,0 +1,22 @@
+enum UserType {
+  USER
+  ADMIN
+}
+
+model User {
+  id               String    @id @default(uuid()) @db.Uuid
+  type             UserType  @default(USER)
+  // Stored lowercased
+  email            String    @unique
+  passwordHash     String
+  phoneNumber      String?
+  emailConfirmedAt DateTime?
+  termsAcceptedAt  DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  sessions   Session[]
+  emailCodes EmailCode[]
+
+  @@map("users")
+}
