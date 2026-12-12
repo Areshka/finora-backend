@@ -45,11 +45,14 @@ export class EmailCodeService {
     return code
   }
 
-  /** Lifts the resend pace for a code that never left: the person can ask again at once. */
+  /**
+   * For a code that never left: the person can ask again at once. The code is void,
+   * so that a mail outage does not hand out fresh guesses without the pace.
+   */
   async release(userId: string, purpose: EmailCodePurpose): Promise<void> {
     await this.db.emailCode.updateMany({
       where: { userId, purpose },
-      data: { sentAt: new Date(Date.now() - RESEND_PACE_MS) },
+      data: { sentAt: new Date(Date.now() - RESEND_PACE_MS), attempts: MAX_ATTEMPTS },
     })
   }
 

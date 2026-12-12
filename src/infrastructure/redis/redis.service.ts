@@ -58,6 +58,27 @@ export class RedisService implements OnModuleDestroy {
     await this.redis.del(key)
   }
 
+  /** Adds one to a counter; a new counter expires after `ttlSeconds`. */
+  async increment(key: string, ttlSeconds: number): Promise<number> {
+    const replies = await this.redis.multi().incr(key).expire(key, ttlSeconds, 'NX').exec()
+
+    return Number(replies?.[0]?.[1])
+  }
+
+  async expire(key: string, ttlSeconds: number): Promise<void> {
+    await this.redis.expire(key, ttlSeconds)
+  }
+
+  /** Records `member` as happening now, for `countRecent`. */
+  async addRecent(key: string, member: string, windowSeconds: number): Promise<void> {
+    await this.redis.multi().zadd(key, Date.now(), member).expire(key, windowSeconds).exec()
+  }
+
+  /** How many members were added in the last `windowSeconds`. */
+  async countRecent(key: string, windowSeconds: number): Promise<number> {
+    return await this.redis.zcount(key, Date.now() - windowSeconds * 1000, '+inf')
+  }
+
   async onModuleDestroy(): Promise<void> {
     await this.redis.quit()
     this.logger.info('Redis connection closed')

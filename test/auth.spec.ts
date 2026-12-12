@@ -1,15 +1,17 @@
 /// <reference types="jest" />
 
 /**
- * API tests of sign-up and email confirmation against the built app.
+ * API tests of accounts and sessions against the built app.
  * Needs `pnpm docker:deps`, `pnpm db:migrate` and `pnpm build`.
  */
 
 import { ChildProcess, spawn } from 'child_process'
+import { createHash, createHmac } from 'crypto'
 import { createServer } from 'net'
 import { join } from 'path'
 
 import { config } from 'dotenv'
+import Redis from 'ioredis'
 import { Client } from 'pg'
 
 config({ quiet: true })
@@ -136,18 +138,29 @@ const latestCode = async (email: string): Promise<string> => (await mailsTo(emai
 
 const wrongCode = (code: string): string => (code === '111111' ? '222222' : '111111')
 
+/** An access token signed as the API signs them, for claims the API would not issue now. */
+const signToken = (payload: Record<string, unknown>): string => {
+  const part = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part(payload)}`
+  const signature = createHmac('sha256', process.env.AUTH_SECRET!).update(body).digest('base64url')
+
+  return `${body}.${signature}`
+}
+
 const claims = (token: string): Record<string, unknown> =>
   JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
 
 const INVALID_CODE = { code: ['The code is wrong or no longer valid'] }
 
-describe('Sign-up and email confirmation', () => {
+describe('Accounts and sessions', () => {
   let app: App
   let db: Client
+  let redis: Redis
 
   beforeAll(async () => {
     db = new Client({ connectionString: process.env.DATABASE_URL })
     await db.connect()
+    redis = new Redis(process.env.REDIS_URL!)
     app = await startApp()
   }, 30_000)
 
@@ -155,6 +168,7 @@ describe('Sign-up and email confirmation', () => {
     app?.stop()
     await db.query('DELETE FROM users WHERE email LIKE $1', [`%-${RUN_ID}@example.com`])
     await db.end()
+    await redis.quit()
   })
 
   const signUp = async (name: string, language?: string): Promise<Tokens & { email: string }> => {
@@ -172,6 +186,31 @@ describe('Sign-up and email confirmation', () => {
        WHERE "userId" = (SELECT id FROM users WHERE email = $1)`,
       [email, seconds],
     )
+
+  const userId = async (email: string): Promise<string> =>
+    (await db.query('SELECT id FROM users WHERE email = $1', [email])).rows[0].id
+
+  const confirmed = async (name: string): Promise<Tokens & { email: string }> => {
+    const { email, accessToken } = await signUp(name)
+    const { body } = await post(
+      app,
+      'verify-email',
+      { code: await latestCode(email) },
+      {
+        token: accessToken,
+      },
+    )
+
+    return { email, ...(body as Tokens) }
+  }
+
+  const signIn = (email: string, password = PASSWORD): Promise<ApiResult> =>
+    post(app, 'sign-in', { email, password })
+
+  const renew = (refreshToken: string): Promise<ApiResult> => post(app, 'refresh', { refreshToken })
+
+  const pauseKey = (email: string): string =>
+    `sign-in:tries:${createHash('sha256').update(email).digest('hex')}`
 
   it('creates an unconfirmed account without a phone and emails a code (REQ-01, REQ-02)', async () => {
     const { email, accessToken, refreshToken } = await signUp('new')
@@ -332,7 +371,21 @@ describe('Sign-up and email confirmation', () => {
         })
         expect(resent.status).toBe(503)
         expect(resent.body.error).toBe('Email could not be sent. Please try again later')
+
+        // A code that never left takes no guesses
+        const { rows } = await db.query(
+          `SELECT attempts FROM email_codes
+           WHERE "userId" = (SELECT id FROM users WHERE email = $1)`,
+          [email],
+        )
+        expect(rows[0].attempts).toBe(5)
       }
+      // A code that could not be sent is not counted against the daily limit (D-2)
+      const id = await userId(email)
+      expect(await redis.zcard(`email-codes:${id}`)).toBe(0)
+
+      // Sign-in of an unconfirmed account works without the mail (D-1)
+      expect((await post(offline, 'sign-in', { email, password: PASSWORD })).status).toBe(200)
       expect(offline.logs()).not.toContain(PASSWORD)
     } finally {
       offline.stop()
@@ -357,6 +410,174 @@ describe('Sign-up and email confirmation', () => {
     expect(logs).not.toContain(PASSWORD.slice(0, 6))
     expect(logs).not.toMatch(new RegExp(`(?<![0-9a-f])${code}(?![0-9a-f])`))
     for (const token of [accessToken, refreshToken, verified.body.accessToken!]) {
+      expect(logs).not.toContain(token)
+    }
+  })
+
+  it('signs a confirmed person in, whatever the case of the email (REQ-11)', async () => {
+    const { email } = await confirmed('returning')
+    const { status, body } = await signIn(email.toUpperCase())
+
+    expect(status).toBe(200)
+    expect(claims(body.accessToken!)).toMatchObject({ email, confirmed: true })
+    expect((await renew(body.refreshToken!)).status).toBe(200)
+  })
+
+  it('answers a wrong password and an unknown email the same way (REQ-12)', async () => {
+    const { email } = await confirmed('wrong-password')
+    const wrong = await signIn(email, 'Wr0ngPassword')
+    const unknown = await signIn(newEmail('nobody'))
+
+    for (const answer of [wrong, unknown]) {
+      expect(answer.status).toBe(401)
+      expect(answer.body.error).toBe('Wrong email or password')
+    }
+  })
+
+  it('pauses sign-in after 5 wrong passwords, for 15 minutes (REQ-13)', async () => {
+    const { email } = await confirmed('paused')
+    const unknown = newEmail('paused-nobody')
+
+    for (const address of [email, unknown]) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        expect((await signIn(address, 'Wr0ngPassword')).status).toBe(401)
+      }
+      const refused = await signIn(address.toUpperCase())
+      expect(refused.status).toBe(429)
+      expect(refused.body.error).toBe('Too many wrong passwords. Try again in 15 minutes')
+    }
+
+    const left = await redis.pttl(pauseKey(email))
+    expect(left).toBeGreaterThan(14 * 60 * 1000)
+    // A refused try does not extend the pause
+    await redis.pexpire(pauseKey(email), 5000)
+    expect((await signIn(email)).status).toBe(429)
+    expect(await redis.pttl(pauseKey(email))).toBeLessThanOrEqual(5000)
+
+    await redis.pexpire(pauseKey(email), 50)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect((await signIn(email)).status).toBe(200)
+  })
+
+  it('counts wrong passwords again after a right one (REQ-13)', async () => {
+    const { email } = await confirmed('recounted')
+
+    for (let round = 0; round < 2; round++) {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await signIn(email, 'Wr0ngPassword')
+      }
+      expect((await signIn(email)).status).toBe(200)
+    }
+  }, 30_000)
+
+  it('gives a new access token once the old one has expired (REQ-14)', async () => {
+    const session = await confirmed('renewed')
+    const { id, email, sid } = claims(session.accessToken) as Record<string, string>
+    const expired = signToken({ id, email, sid, exp: Math.floor(Date.now() / 1000) - 60 })
+    expect(
+      (await post(app, 'resend-verification-code', undefined, { token: expired })).status,
+    ).toBe(401)
+
+    const renewed = await renew(session.refreshToken)
+
+    expect(renewed.status).toBe(200)
+    expect(renewed.body.refreshToken).toBe(session.refreshToken)
+    expect(claims(renewed.body.accessToken!)).toMatchObject({ sid, confirmed: true })
+    expect(
+      (
+        await post(app, 'resend-verification-code', undefined, {
+          token: renewed.body.accessToken,
+        })
+      ).status,
+    ).toBe(204)
+  })
+
+  it('requires a new sign-in after 30 days without activity (REQ-15)', async () => {
+    const { email, refreshToken } = await confirmed('idle')
+    const idleFor = async (days: number): Promise<unknown> =>
+      db.query(
+        `UPDATE sessions SET "lastUsedAt" = now() AT TIME ZONE 'utc' - make_interval(days => $2)
+         WHERE "userId" = $1`,
+        [await userId(email), days],
+      )
+
+    // Renewal is activity: two idle stretches of 29 days do not add up
+    for (let stretch = 0; stretch < 2; stretch++) {
+      await idleFor(29)
+      expect((await renew(refreshToken)).status).toBe(200)
+    }
+
+    await idleFor(31)
+    expect((await renew(refreshToken)).status).toBe(401)
+    expect((await renew(refreshToken)).status).toBe(401)
+  })
+
+  it('ends the session on sign-out, and only that one (REQ-16)', async () => {
+    const { email, refreshToken } = await confirmed('leaving')
+    const other = (await signIn(email)).body.refreshToken!
+
+    expect((await post(app, 'sign-out', { refreshToken })).status).toBe(204)
+    expect((await renew(refreshToken)).status).toBe(401)
+    expect((await post(app, 'sign-out', { refreshToken })).status).toBe(204)
+    expect((await renew(other)).status).toBe(200)
+  })
+
+  it('emails a new code when an unconfirmed person signs in (D-1)', async () => {
+    const { email } = await signUp('unconfirmed')
+    await ageCode(email, 61)
+
+    const { status, body } = await post(
+      app,
+      'sign-in',
+      { email, password: PASSWORD },
+      {
+        language: 'en',
+      },
+    )
+
+    expect(status).toBe(200)
+    expect(claims(body.accessToken!)).toMatchObject({ confirmed: false })
+    expect(await mailsTo(email)).toHaveLength(2)
+    expect((await mailsTo(email))[0].subject).toBe('Your Finora confirmation code')
+  })
+
+  it('sends no more than 10 codes a day (D-2)', async () => {
+    const { email, accessToken } = await signUp('greedy')
+    const resend = async (): Promise<ApiResult> => {
+      await ageCode(email, 61)
+      return post(app, 'resend-verification-code', undefined, { token: accessToken })
+    }
+
+    for (let code = 2; code <= 10; code++) {
+      expect((await resend()).status).toBe(204)
+    }
+
+    const refused = await resend()
+    expect(refused.status).toBe(429)
+    expect(refused.body.error).toBe('Too many codes today. Try again tomorrow')
+    await ageCode(email, 61)
+    expect((await signIn(email)).status).toBe(200)
+    expect(await mailsTo(email)).toHaveLength(10)
+  }, 30_000)
+
+  it('keeps sign-in passwords and session tokens out of the logs (INV-1)', async () => {
+    const { email, refreshToken } = await confirmed('quiet')
+    const signedIn = await signIn(email)
+    await signIn(email, 'Wr0ngPassword')
+    const renewed = await renew(refreshToken)
+    await post(app, 'sign-out', { refreshToken })
+    await renew(refreshToken)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+
+    const logs = app.logs()
+    expect(logs).not.toContain(PASSWORD)
+    expect(logs).not.toContain('Wr0ngPassword')
+    for (const token of [
+      refreshToken,
+      signedIn.body.refreshToken!,
+      signedIn.body.accessToken!,
+      renewed.body.accessToken!,
+    ]) {
       expect(logs).not.toContain(token)
     }
   })
