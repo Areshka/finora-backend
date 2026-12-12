@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-branch:
+    name: Only develop into main
+    # A skipped job counts as passed, so pull requests into develop are not affected
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require develop as the source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Only the develop branch of this repository can be merged into main (got $HEAD_REPO:$HEAD_REF)"
+            exit 1
+          fi
+
+  check:
+    name: Typecheck, lint, build, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Prisma and the env schema require these; nothing in CI connects to them
+      DATABASE_URL: postgresql://localhost:5432/finora
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm typecheck
+      # Not `pnpm lint`: it fixes files instead of failing on them
+      - run: pnpm exec eslint "src/**/*.ts"
+      # Builds the app and rewrites openapi.json
+      - run: pnpm generate:openapi
+      - name: Check that openapi.json is up to date
+        run: git diff --exit-code openapi.json
+      # There are no specs yet; drop the flag with the first one
+      - run: pnpm test --passWithNoTests

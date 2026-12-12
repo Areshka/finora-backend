@@ -56,7 +56,7 @@ pnpm generate:openapi     # writes openapi.json
 
 ## Before you finish
 
-Run `pnpm typecheck`, `pnpm lint` and `pnpm build`.
+Run `pnpm typecheck`, `pnpm lint` and `pnpm build`. CI (`.github/workflows/ci.yml`) also fails when `openapi.json` is out of date.
 
 ## Where to read more
 
