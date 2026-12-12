@@ -1,0 +1,47 @@
+import { z } from 'zod'
+
+export const envSchema = z.object({
+  // Environment
+  ENV_NAME: z.string().default('development'),
+  VERSION: z.string().default('latest'),
+  HTTP_PORT: z.string().default('3000').transform(Number),
+  NODE_ENV: z.string().default('development'),
+  // Logging
+  LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
+  PRETTY_LOGGING: z
+    .string()
+    .default('false')
+    .transform((val) => val === 'true'),
+  // Admin user and password for API docs (/reference)
+  API_ADMIN_USER: z.string().default('admin'),
+  API_ADMIN_PASSWORD: z.string().default('password'),
+  // CORS
+  CORS_ORIGIN: z.string().default('http://localhost:3001'),
+  // Database
+  DATABASE_URL: z.string(),
+  // Redis
+  REDIS_URL: z.string(),
+  // Rate limiting
+  DISABLE_RATE_LIMITING: z
+    .string()
+    .transform((val) => val === 'true')
+    .optional(),
+  PERFORMANCE_TESTING: z
+    .string()
+    .transform((val) => val === 'true')
+    .optional(),
+  // Sentry (optional)
+  SENTRY_DSN: z.string().optional(),
+  SENTRY_TRACES_SAMPLE_RATE: z
+    .string()
+    .default(process.env.NODE_ENV === 'production' ? '0.01' : '0')
+    .transform(Number),
+  SENTRY_PROFILES_SAMPLE_RATE: z
+    .string()
+    .default(process.env.NODE_ENV === 'production' ? '0.005' : '0')
+    .transform(Number),
+})
+
+export type EnvConfig = z.infer<typeof envSchema>
+
+export const env = envSchema.parse(process.env)

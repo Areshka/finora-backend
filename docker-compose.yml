@@ -1,0 +1,40 @@
+name: finora
+
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: finora_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-finora}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - finora_network
+
+  redis:
+    image: redis:latest
+    container_name: finora_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - finora_network
+
+volumes:
+  postgres_data:
+    name: finora_postgres_data
+  redis_data:
+    name: finora_redis_data
+
+networks:
+  finora_network:
+    name: finora_network
+    driver: bridge
