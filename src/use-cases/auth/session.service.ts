@@ -7,6 +7,8 @@ import { PrismaService } from '@infrastructure/database/prisma.service'
 import { AccessTokenPayload } from '@infrastructure/security/access-token'
 import { generateRefreshToken, hashRefreshToken } from '@infrastructure/security/hashing'
 
+const IDLE_LIMIT_MS = 30 * 24 * 60 * 60 * 1000
+
 export interface Tokens {
   accessToken: string
   refreshToken: string
@@ -41,6 +43,50 @@ export class SessionService {
     }
 
     return { accessToken: await this.signAccessToken(user, sessionId), refreshToken }
+  }
+
+  /**
+   * A new access token for a live session. The refresh token stays the same: the web
+   * app renews from several places at once and could not always save a new one.
+   */
+  async renew(refreshToken: string): Promise<Tokens> {
+    const session = await this.db.session.findUnique({
+      where: { refreshTokenHash: hashRefreshToken(refreshToken) },
+      include: { user: true },
+    })
+
+    if (!session) {
+      throw new UnauthorizedException()
+    }
+
+    const now = Date.now()
+
+    if (now - session.lastUsedAt.getTime() > IDLE_LIMIT_MS) {
+      await this.db.session.deleteMany({ where: { id: session.id } })
+      throw new UnauthorizedException()
+    }
+
+    // Zero rows: the session was signed out in the meantime
+    const { count } = await this.db.session.updateMany({
+      where: { id: session.id },
+      data: { lastUsedAt: new Date(now) },
+    })
+
+    if (count === 0) {
+      throw new UnauthorizedException()
+    }
+
+    return {
+      accessToken: await this.signAccessToken(session.user, session.id),
+      refreshToken,
+    }
+  }
+
+  /** Ends the session of this token; a token without a session is not an error. */
+  async revoke(refreshToken: string): Promise<void> {
+    await this.db.session.deleteMany({
+      where: { refreshTokenHash: hashRefreshToken(refreshToken) },
+    })
   }
 
   private signAccessToken(user: User, sessionId: string): Promise<string> {

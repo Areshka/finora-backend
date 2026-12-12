@@ -3,6 +3,8 @@ import { Injectable, ServiceUnavailableException, UnauthorizedException } from '
 import { PrismaService } from '@infrastructure/database/prisma.service'
 import { MailLocale } from '@infrastructure/mail/locale'
 
+import { TooManyRequestsException } from '@common/exceptions/too-many-requests.exception'
+
 import { VerificationEmailService } from './verification-email.service'
 
 @Injectable()
@@ -21,8 +23,14 @@ export class ResendVerificationCodeUseCase {
 
     if (user.emailConfirmedAt) return
 
-    if (!(await this.verificationEmail.send(user, locale))) {
+    const result = await this.verificationEmail.send(user, locale)
+
+    if (result === 'failed') {
       throw new ServiceUnavailableException('Email could not be sent. Please try again later')
+    }
+
+    if (result === 'spent') {
+      throw new TooManyRequestsException('Too many codes today. Try again tomorrow')
     }
   }
 }

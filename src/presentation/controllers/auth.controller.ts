@@ -16,11 +16,15 @@ import {
   ApiOkResponse,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger'
 
+import { RenewSessionUseCase } from '~/use-cases/auth/renew-session.use-case'
 import { ResendVerificationCodeUseCase } from '~/use-cases/auth/resend-verification-code.use-case'
+import { SignInUseCase } from '~/use-cases/auth/sign-in.use-case'
+import { SignOutUseCase } from '~/use-cases/auth/sign-out.use-case'
 import { SignUpUseCase } from '~/use-cases/auth/sign-up.use-case'
 import { VerifyEmailUseCase } from '~/use-cases/auth/verify-email.use-case'
 
@@ -33,6 +37,7 @@ import {
   ResetPasswordRequest,
   ResetTokenResponse,
   SignInRequest,
+  SignOutRequest,
   SignUpRequest,
   TokensResponse,
   VerifyEmailRequest,
@@ -52,13 +57,16 @@ const ApiScreenLanguage = (): MethodDecorator =>
   })
 
 /**
- * Sign-up and email confirmation work; the other routes are a contract only and answer `501`.
+ * Password recovery is a contract only and answers `501`; the other routes work.
  */
 @Controller('api/v1/auth')
 @ApiTags('Auth')
 @ApiUnprocessableEntityResponse({ type: ErrorResponse })
 export class AuthController {
   constructor(
+    private readonly signInUseCase: SignInUseCase,
+    private readonly renewSessionUseCase: RenewSessionUseCase,
+    private readonly signOutUseCase: SignOutUseCase,
     private readonly signUpUseCase: SignUpUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
     private readonly resendVerificationCodeUseCase: ResendVerificationCodeUseCase,
@@ -66,10 +74,12 @@ export class AuthController {
 
   @Post('sign-in')
   @HttpCode(HttpStatus.OK)
+  @ApiScreenLanguage()
   @ApiOkResponse({ type: TokensResponse })
   @ApiUnauthorizedResponse({ type: ErrorResponse })
-  signIn(@Body() _body: SignInRequest): Promise<TokensResponse> {
-    throw new NotImplementedException()
+  @ApiTooManyRequestsResponse({ type: ErrorResponse })
+  signIn(@Body() body: SignInRequest, @ScreenLocale() locale: MailLocale): Promise<TokensResponse> {
+    return this.signInUseCase.execute({ email: body.email, password: body.password, locale })
   }
 
   @Post('sign-up')
@@ -110,6 +120,7 @@ export class AuthController {
   @ApiNoContentResponse()
   @ApiUnauthorizedResponse({ type: ErrorResponse })
   @ApiServiceUnavailableResponse({ type: ErrorResponse })
+  @ApiTooManyRequestsResponse({ type: ErrorResponse })
   resendVerificationCode(
     @CurrentUser() user: AccessTokenPayload,
     @ScreenLocale() locale: MailLocale,
@@ -145,7 +156,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: TokensResponse })
   @ApiUnauthorizedResponse({ type: ErrorResponse })
-  refresh(@Body() _body: RefreshTokenRequest): Promise<TokensResponse> {
-    throw new NotImplementedException()
+  refresh(@Body() body: RefreshTokenRequest): Promise<TokensResponse> {
+    return this.renewSessionUseCase.execute(body.refreshToken)
+  }
+
+  // Takes the refresh token, not the access one, which may have expired by now
+  @Post('sign-out')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  signOut(@Body() body: SignOutRequest): Promise<void> {
+    return this.signOutUseCase.execute(body.refreshToken)
   }
 }

@@ -52,6 +52,8 @@ export class RefreshTokenRequest extends createZodDto(
   z.object({ refreshToken: z.string().min(1) }),
 ) {}
 
+export class SignOutRequest extends createZodDto(z.object({ refreshToken: z.string().min(1) })) {}
+
 export class TokensResponse extends createZodDto(
   z.object({ accessToken: z.string(), refreshToken: z.string() }),
 ) {}
