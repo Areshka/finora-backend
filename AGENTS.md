@@ -54,6 +54,10 @@ pnpm generate:openapi     # writes openapi.json
 - As in the frontend: branch from `develop`, open the pull request into `develop`, release from `develop` into `main`.
 - Commit and push only when asked.
 
+## Specs and planning
+
+Product description, specs and plans live in `../finora-specs` (BMad Method). Read the spec of a story before implementing it; a pull request names the spec it implements. Code is written only after the spec is approved; small fixes that change no behaviour need no spec.
+
 ## Before you finish
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm build`. CI (`.github/workflows/ci.yml`) also fails when `openapi.json` is out of date.
