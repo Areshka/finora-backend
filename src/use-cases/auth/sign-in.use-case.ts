@@ -49,7 +49,7 @@ export class SignInUseCase {
 
     // The confirmation screen says a code is on its way; a mail failure must not stop sign-in
     if (!user.emailConfirmedAt) {
-      await this.verificationEmail.send(user, locale)
+      await this.verificationEmail.send(user, 'EMAIL_VERIFICATION', locale)
     }
 
     return this.sessions.start(user)

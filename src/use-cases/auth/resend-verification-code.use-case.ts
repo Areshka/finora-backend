@@ -23,7 +23,7 @@ export class ResendVerificationCodeUseCase {
 
     if (user.emailConfirmedAt) return
 
-    const result = await this.verificationEmail.send(user, locale)
+    const result = await this.verificationEmail.send(user, 'EMAIL_VERIFICATION', locale)
 
     if (result === 'failed') {
       throw new ServiceUnavailableException('Email could not be sent. Please try again later')
