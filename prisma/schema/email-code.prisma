@@ -1,5 +1,6 @@
 enum EmailCodePurpose {
   EMAIL_VERIFICATION
+  PASSWORD_RECOVERY
 }
 
 // At most one code per user and purpose: a new one replaces the previous one

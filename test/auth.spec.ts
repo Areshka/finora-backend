@@ -27,7 +27,7 @@ interface Tokens {
 
 interface ApiResult {
   status: number
-  body: Partial<Tokens> & { error?: string; errors?: Record<string, string[]> }
+  body: Partial<Tokens> & { token?: string; error?: string; errors?: Record<string, string[]> }
 }
 
 interface App {
@@ -580,5 +580,290 @@ describe('Accounts and sessions', () => {
     ]) {
       expect(logs).not.toContain(token)
     }
+  })
+
+  describe('Password recovery', () => {
+    const NEW_PASSWORD = 'An0therSecretPass'
+    const RECOVERY_SUBJECT = 'Відновлення пароля Finora'
+
+    const forgot = (email: string, language?: string): Promise<ApiResult> =>
+      post(app, 'forgot-password', { email }, { language })
+
+    const verifyCode = (email: string, code: string): Promise<ApiResult> =>
+      post(app, 'forgot-password/verify', { email, code })
+
+    const reset = (email: string, token: string, password = NEW_PASSWORD): Promise<ApiResult> =>
+      post(app, 'reset-password', {
+        email,
+        token,
+        newPassword: password,
+        confirmPassword: password,
+      })
+
+    const pause = (ms: number): Promise<unknown> =>
+      new Promise((resolve) => setTimeout(resolve, ms))
+
+    const recoveryMails = async (email: string): Promise<Mail[]> =>
+      (await mailsTo(email)).filter((mail) => /пароля|password/.test(mail.subject))
+
+    /** The request answers before the email is sent, so wait for it. */
+    const recoveryCode = async (email: string, count = 1): Promise<string> => {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const mails = await recoveryMails(email)
+        if (mails.length >= count) return mails[0].code
+        await pause(100)
+      }
+      throw new Error(`No recovery email number ${count} for ${email}`)
+    }
+
+    const resetToken = async (email: string): Promise<string> => {
+      await forgot(email)
+      const { status, body } = await verifyCode(email, await recoveryCode(email))
+      expect(status).toBe(200)
+
+      return body.token!
+    }
+
+    const sessionsOf = async (email: string): Promise<number> =>
+      (await db.query('SELECT 1 FROM sessions WHERE "userId" = $1', [await userId(email)]))
+        .rowCount!
+
+    it('answers the same for a registered and an unknown email (REQ-17, REQ-18)', async () => {
+      const { email } = await confirmed('forgetful')
+      const unknown = newEmail('forgetful-nobody')
+
+      const answers = [await forgot(email.toUpperCase()), await forgot(unknown)]
+
+      for (const answer of answers) {
+        expect(answer).toEqual({ status: 204, body: {} })
+      }
+      expect(await recoveryCode(email)).toMatch(/^\d{6}$/)
+      expect((await recoveryMails(email))[0].subject).toBe(RECOVERY_SUBJECT)
+      expect(await mailsTo(unknown)).toHaveLength(0)
+    })
+
+    it('writes the recovery email in the language of the screen (INV-2)', async () => {
+      const { email } = await confirmed('recovery-english')
+      await forgot(email, 'en')
+      await recoveryCode(email)
+
+      expect((await recoveryMails(email))[0].subject).toBe('Reset your Finora password')
+    })
+
+    it('replaces the password, and the old one fails (REQ-19)', async () => {
+      const { email } = await confirmed('replacing')
+      const token = await resetToken(email)
+
+      expect(await reset(email.toUpperCase(), token)).toEqual({ status: 204, body: {} })
+
+      expect((await signIn(email)).status).toBe(401)
+      expect((await signIn(email, NEW_PASSWORD)).status).toBe(200)
+    })
+
+    it('keeps the reset for a corrected password, and allows it once (REQ-19)', async () => {
+      const { email } = await confirmed('correcting')
+      const token = await resetToken(email)
+
+      const weak = await reset(email, token, 'weak')
+      expect(weak.status).toBe(422)
+      expect(weak.body.errors).toHaveProperty('newPassword')
+
+      expect((await reset(email, token)).status).toBe(204)
+
+      const again = await reset(email, token, 'Th1rdSecretPass')
+      expect(again.status).toBe(422)
+      expect(again.body.error).toBe('This password reset has expired. Request a new code')
+      expect((await signIn(email, NEW_PASSWORD)).status).toBe(200)
+    })
+
+    it('refuses a reset for another email, or older than 15 minutes (REQ-19)', async () => {
+      const { email } = await confirmed('stale')
+      const other = await confirmed('stale-other')
+      const token = await resetToken(email)
+      const key = `password-reset:${await userId(email)}`
+
+      expect((await reset(other.email, token)).status).toBe(422)
+      expect((await reset(newEmail('stale-nobody'), token)).status).toBe(422)
+      const left = await redis.ttl(key)
+      expect(left).toBeGreaterThan(14 * 60)
+      expect(left).toBeLessThanOrEqual(15 * 60)
+      // The token itself is not stored
+      expect(await redis.get(key)).not.toBe(token)
+
+      await redis.pexpire(key, 50)
+      await pause(150)
+      expect((await reset(email, token)).status).toBe(422)
+      expect((await signIn(email)).status).toBe(200)
+    })
+
+    it('ends every session of the account, and no other (REQ-20)', async () => {
+      const { email, refreshToken } = await confirmed('many-devices')
+      const second = (await signIn(email)).body.refreshToken!
+      const bystander = await confirmed('bystander')
+
+      await reset(email, await resetToken(email))
+
+      expect((await renew(refreshToken)).status).toBe(401)
+      expect((await renew(second)).status).toBe(401)
+      expect(await sessionsOf(email)).toBe(0)
+      expect((await renew(bystander.refreshToken)).status).toBe(200)
+    })
+
+    it('leaves no session to a sign-in that runs beside the reset (REQ-20)', async () => {
+      const { email } = await confirmed('overlapping')
+      const writer = new Client({ connectionString: process.env.DATABASE_URL })
+      await writer.connect()
+
+      try {
+        // A reset that has written the new password and not committed yet
+        await writer.query('BEGIN')
+        await writer.query(`UPDATE users SET "passwordHash" = 'replaced' WHERE email = $1`, [email])
+
+        let answered = false
+        const signingIn = signIn(email).finally(() => (answered = true))
+        await pause(1500)
+        expect(answered).toBe(false)
+        await writer.query('COMMIT')
+
+        expect((await signingIn).status).toBe(401)
+        // Only the session of the sign-up
+        expect(await sessionsOf(email)).toBe(1)
+      } finally {
+        await writer.end()
+      }
+    })
+
+    it('confirms an unconfirmed email, and ends the session that registered it (REQ-19)', async () => {
+      const { email, accessToken, refreshToken } = await signUp('claimed')
+      const verificationCode = await latestCode(email)
+
+      await reset(email, await resetToken(email))
+
+      expect((await renew(refreshToken)).status).toBe(401)
+      expect(
+        (await post(app, 'verify-email', { code: verificationCode }, { token: accessToken }))
+          .status,
+      ).toBe(422)
+      const signedIn = await signIn(email, NEW_PASSWORD)
+      expect(claims(signedIn.body.accessToken!)).toMatchObject({ confirmed: true })
+    })
+
+    it('lifts the pause of sign-in (REQ-19)', async () => {
+      const { email } = await confirmed('locked-out')
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await signIn(email, 'Wr0ngPassword')
+      }
+      expect((await signIn(email)).status).toBe(429)
+
+      await reset(email, await resetToken(email))
+
+      expect((await signIn(email, NEW_PASSWORD)).status).toBe(200)
+    })
+
+    it('rejects an old or replaced recovery code (REQ-07, REQ-08)', async () => {
+      const { email } = await confirmed('late')
+      await forgot(email)
+      const first = await recoveryCode(email)
+      await ageCode(email, 15 * 60 + 1)
+      expect((await verifyCode(email, first)).body.errors).toEqual(INVALID_CODE)
+
+      await forgot(email)
+      const second = await recoveryCode(email, 2)
+      // The two random codes can be equal; then there is nothing to reject
+      if (first !== second) {
+        expect((await verifyCode(email, first)).body.errors).toEqual(INVALID_CODE)
+      }
+      expect((await verifyCode(email, second)).status).toBe(200)
+      // A code works once
+      expect((await verifyCode(email, second)).body.errors).toEqual(INVALID_CODE)
+    })
+
+    it('sends no second recovery code within 60 seconds (REQ-09)', async () => {
+      const { email } = await confirmed('impatient')
+      await forgot(email)
+      await recoveryCode(email)
+
+      expect((await forgot(email)).status).toBe(204)
+      await pause(500)
+
+      expect(await recoveryMails(email)).toHaveLength(1)
+    })
+
+    it('voids the recovery code after 5 wrong values (REQ-10)', async () => {
+      const { email } = await confirmed('guessed')
+      await forgot(email)
+      const code = await recoveryCode(email)
+
+      for (let attempt = 0; attempt < 5; attempt++) {
+        expect((await verifyCode(email, wrongCode(code))).body.errors).toEqual(INVALID_CODE)
+      }
+      expect((await verifyCode(email, code)).body.errors).toEqual(INVALID_CODE)
+      // An unknown email is answered as a wrong code is
+      const unknown = await verifyCode(newEmail('guessed-nobody'), code)
+      expect(unknown.status).toBe(422)
+      expect(unknown.body.errors).toEqual(INVALID_CODE)
+    })
+
+    it('counts recovery codes in the daily limit, without saying so (D-2)', async () => {
+      const { email } = await confirmed('spent')
+      const id = await userId(email)
+      const now = Date.now()
+      for (let code = 0; code < 9; code++) {
+        await redis.zadd(`email-codes:${id}`, now, `earlier-${code}`)
+      }
+
+      expect((await forgot(email)).status).toBe(204)
+      await pause(500)
+
+      expect(await recoveryMails(email)).toHaveLength(0)
+    })
+
+    it('answers the same when the email cannot be sent, and voids that code', async () => {
+      const { email } = await confirmed('unreachable')
+      const offline = await startApp({ SMTP_PORT: String(await freePort()) })
+
+      try {
+        expect(await post(offline, 'forgot-password', { email })).toEqual({ status: 204, body: {} })
+        await pause(1000)
+
+        const { rows } = await db.query(
+          `SELECT attempts FROM email_codes WHERE purpose = 'PASSWORD_RECOVERY'
+           AND "userId" = (SELECT id FROM users WHERE email = $1)`,
+          [email],
+        )
+        expect(rows[0].attempts).toBe(5)
+        // Nothing left, so there is no pace to wait for
+        await forgot(email)
+        expect(await recoveryCode(email)).toMatch(/^\d{6}$/)
+      } finally {
+        offline.stop()
+      }
+    }, 30_000)
+
+    it('keeps passwords, codes and reset tokens out of the logs (INV-1)', async () => {
+      const { email } = await confirmed('discreet')
+      await forgot(email)
+      const code = await recoveryCode(email)
+      await verifyCode(email, wrongCode(code))
+      const { body } = await verifyCode(email, code)
+      const token = body.token!
+      // Rejected requests are logged too
+      await reset(email, token, 'N0tStrong')
+      await post(app, 'reset-password', {
+        email,
+        token,
+        newPassword: NEW_PASSWORD,
+        confirmPassword: 'Mism4tchedPass',
+      })
+      await reset(email, token)
+      await reset(email, token)
+      await pause(500)
+
+      const logs = app.logs()
+      for (const secret of [NEW_PASSWORD, 'N0tStrong', 'Mism4tchedPass', token]) {
+        expect(logs).not.toContain(secret)
+      }
+      expect(logs).not.toMatch(new RegExp(`(?<![0-9a-f])${code}(?![0-9a-f])`))
+    })
   })
 })

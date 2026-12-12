@@ -54,8 +54,9 @@ export class RedisService implements OnModuleDestroy {
     await this.redis.set(key, value)
   }
 
-  async del(key: string): Promise<void> {
-    await this.redis.del(key)
+  /** How many keys there were to delete. */
+  async del(key: string): Promise<number> {
+    return await this.redis.del(key)
   }
 
   /** Adds one to a counter; a new counter expires after `ttlSeconds`. */

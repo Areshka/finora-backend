@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpStatus,
-  NotImplementedException,
-  Post,
-  UseGuards,
-} from '@nestjs/common'
+import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common'
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -22,11 +14,14 @@ import {
 } from '@nestjs/swagger'
 
 import { RenewSessionUseCase } from '~/use-cases/auth/renew-session.use-case'
+import { RequestPasswordRecoveryUseCase } from '~/use-cases/auth/request-password-recovery.use-case'
 import { ResendVerificationCodeUseCase } from '~/use-cases/auth/resend-verification-code.use-case'
+import { ResetPasswordUseCase } from '~/use-cases/auth/reset-password.use-case'
 import { SignInUseCase } from '~/use-cases/auth/sign-in.use-case'
 import { SignOutUseCase } from '~/use-cases/auth/sign-out.use-case'
 import { SignUpUseCase } from '~/use-cases/auth/sign-up.use-case'
 import { VerifyEmailUseCase } from '~/use-cases/auth/verify-email.use-case'
+import { VerifyRecoveryCodeUseCase } from '~/use-cases/auth/verify-recovery-code.use-case'
 
 import type { MailLocale } from '@infrastructure/mail/locale'
 import type { AccessTokenPayload } from '@infrastructure/security/access-token'
@@ -56,9 +51,6 @@ const ApiScreenLanguage = (): MethodDecorator =>
     description: 'Language of the email: `en`, otherwise Ukrainian',
   })
 
-/**
- * Password recovery is a contract only and answers `501`; the other routes work.
- */
 @Controller('api/v1/auth')
 @ApiTags('Auth')
 @ApiUnprocessableEntityResponse({ type: ErrorResponse })
@@ -70,6 +62,9 @@ export class AuthController {
     private readonly signUpUseCase: SignUpUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
     private readonly resendVerificationCodeUseCase: ResendVerificationCodeUseCase,
+    private readonly requestPasswordRecoveryUseCase: RequestPasswordRecoveryUseCase,
+    private readonly verifyRecoveryCodeUseCase: VerifyRecoveryCodeUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
   ) {}
 
   @Post('sign-in')
@@ -131,25 +126,31 @@ export class AuthController {
     })
   }
 
+  // The same answer whether or not the email has an account
   @Post('forgot-password')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiScreenLanguage()
   @ApiNoContentResponse()
-  forgotPassword(@Body() _body: ForgotPasswordRequest): Promise<void> {
-    throw new NotImplementedException()
+  forgotPassword(@Body() body: ForgotPasswordRequest, @ScreenLocale() locale: MailLocale): void {
+    this.requestPasswordRecoveryUseCase.execute({ email: body.email, locale })
   }
 
   @Post('forgot-password/verify')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: ResetTokenResponse })
-  verifyResetCode(@Body() _body: VerifyResetCodeRequest): Promise<ResetTokenResponse> {
-    throw new NotImplementedException()
+  verifyResetCode(@Body() body: VerifyResetCodeRequest): Promise<ResetTokenResponse> {
+    return this.verifyRecoveryCodeUseCase.execute({ email: body.email, code: body.code })
   }
 
   @Post('reset-password')
-  @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: TokensResponse })
-  resetPassword(@Body() _body: ResetPasswordRequest): Promise<TokensResponse> {
-    throw new NotImplementedException()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  resetPassword(@Body() body: ResetPasswordRequest): Promise<void> {
+    return this.resetPasswordUseCase.execute({
+      email: body.email,
+      token: body.token,
+      newPassword: body.newPassword,
+    })
   }
 
   @Post('refresh')

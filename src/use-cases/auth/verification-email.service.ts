@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-import type { User } from '~/generated/prisma/client'
+import type { EmailCodePurpose, User } from '~/generated/prisma/client'
 
 import { LoggerService } from '@infrastructure/logger/logger-service'
 import { MailLocale } from '@infrastructure/mail/locale'
@@ -22,21 +22,22 @@ export class VerificationEmailService {
     private readonly quota: CodeQuotaService,
   ) {}
 
-  async send(user: User, locale: MailLocale): Promise<SendResult> {
+  async send(user: User, purpose: EmailCodePurpose, locale: MailLocale): Promise<SendResult> {
     if (await this.quota.isSpent(user.id)) return 'spent'
 
-    const code = await this.emailCodes.issue(user.id, 'EMAIL_VERIFICATION')
+    const code = await this.emailCodes.issue(user.id, purpose)
 
     if (!code) return 'paced'
 
     try {
-      await this.mail.sendVerificationCode(user.email, code, locale)
+      await this.mail.sendCode(user.email, purpose, code, locale)
     } catch (error) {
-      this.logger.error('Could not send the verification email', {
+      this.logger.error('Could not send the code email', {
         userId: user.id,
+        purpose,
         reason: error instanceof Error ? error.message : String(error),
       })
-      await this.emailCodes.release(user.id, 'EMAIL_VERIFICATION')
+      await this.emailCodes.release(user.id, purpose)
       return 'failed'
     }
 

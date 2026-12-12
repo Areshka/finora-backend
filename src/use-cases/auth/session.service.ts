@@ -23,8 +23,21 @@ export class SessionService {
 
   async start(user: User): Promise<Tokens> {
     const refreshToken = generateRefreshToken()
-    const session = await this.db.session.create({
-      data: { userId: user.id, refreshTokenHash: hashRefreshToken(refreshToken) },
+    const session = await this.db.$transaction(async (tx) => {
+      // The lock makes a password reset either come first, so that nothing matches, or wait
+      // and then end this session too
+      const unchanged = await tx.$queryRaw<unknown[]>`
+        SELECT 1 FROM users
+        WHERE id = ${user.id}::uuid AND "passwordHash" = ${user.passwordHash}
+        FOR SHARE`
+
+      if (unchanged.length === 0) {
+        throw new UnauthorizedException('Wrong email or password')
+      }
+
+      return tx.session.create({
+        data: { userId: user.id, refreshTokenHash: hashRefreshToken(refreshToken) },
+      })
     })
 
     return { accessToken: await this.signAccessToken(user, session.id), refreshToken }

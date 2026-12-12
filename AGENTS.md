@@ -6,7 +6,7 @@ Single source of instructions for coding agents. `CLAUDE.md` imports this file. 
 
 The API of Finora, a personal finance web app: NestJS, Prisma, PostgreSQL, Redis. The frontend is a separate repository in `../finora-frontend`; its default UI language is Ukrainian.
 
-Health checks and the auth routes except password recovery work. Password recovery and the current-user routes are a contract only: they validate the request and answer `501`.
+Health checks and the auth routes work. The current-user routes are a contract only: they validate the request and answer `501`.
 
 ## Layout
 

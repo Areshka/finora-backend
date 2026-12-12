@@ -31,7 +31,7 @@ export class SignUpUseCase {
     const user = await this.createUser(email.toLowerCase(), password, phoneNumber)
 
     // The account stays when the email fails: the person can ask for the code again
-    await this.verificationEmail.send(user, locale)
+    await this.verificationEmail.send(user, 'EMAIL_VERIFICATION', locale)
 
     return this.sessions.start(user)
   }

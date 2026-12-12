@@ -1,6 +1,8 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common'
 import { createTransport } from 'nodemailer'
 
+import type { EmailCodePurpose } from '~/generated/prisma/client'
+
 import { env } from '@infrastructure/configs/env.config'
 
 import { MailLocale } from './locale'
@@ -19,11 +21,16 @@ export class MailService implements OnModuleDestroy {
     socketTimeout: 10000,
   })
 
-  async sendVerificationCode(to: string, code: string, locale: MailLocale): Promise<void> {
+  async sendCode(
+    to: string,
+    purpose: EmailCodePurpose,
+    code: string,
+    locale: MailLocale,
+  ): Promise<void> {
     await this.transport.sendMail({
       from: env.MAIL_FROM,
       to,
-      ...verificationCodeEmail(locale, code),
+      ...verificationCodeEmail(purpose, locale, code),
     })
   }
 
