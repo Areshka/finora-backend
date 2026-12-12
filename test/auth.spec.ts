@@ -332,6 +332,14 @@ describe('Sign-up and email confirmation', () => {
         })
         expect(resent.status).toBe(503)
         expect(resent.body.error).toBe('Email could not be sent. Please try again later')
+
+        // A code that never left takes no guesses
+        const { rows } = await db.query(
+          `SELECT attempts FROM email_codes
+           WHERE "userId" = (SELECT id FROM users WHERE email = $1)`,
+          [email],
+        )
+        expect(rows[0].attempts).toBe(5)
       }
       expect(offline.logs()).not.toContain(PASSWORD)
     } finally {
