@@ -118,7 +118,17 @@
     "/api/v1/auth/sign-up": {
       "post": {
         "operationId": "AuthController_signUp",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -136,6 +146,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TokensResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -215,7 +235,17 @@
     "/api/v1/auth/resend-verification-code": {
       "post": {
         "operationId": "AuthController_resendVerificationCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
@@ -231,6 +261,16 @@
             }
           },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "",
             "content": {
               "application/json": {
@@ -736,13 +776,17 @@
           },
           "confirmPassword": {
             "type": "string"
+          },
+          "terms": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
           "email",
-          "phoneNumber",
           "password",
-          "confirmPassword"
+          "confirmPassword",
+          "terms"
         ]
       },
       "VerifyEmailRequest": {
@@ -884,7 +928,10 @@
                 ]
               },
               "phoneNumber": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "avatar": {
                 "type": [

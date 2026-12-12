@@ -35,10 +35,30 @@ jobs:
     name: Typecheck, lint, build, test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: finora
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:latest
+        ports:
+          - 6379:6379
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
     env:
-      # Prisma and the env schema require these; nothing in CI connects to them
-      DATABASE_URL: postgresql://localhost:5432/finora
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finora
       REDIS_URL: redis://localhost:6379/0
+      AUTH_SECRET: ci-only-secret-that-protects-nothing-at-all
     steps:
       - uses: actions/checkout@v7
 
@@ -54,10 +74,11 @@ jobs:
       - run: pnpm db:generate
       - run: pnpm typecheck
       # Not `pnpm lint`: it fixes files instead of failing on them
-      - run: pnpm exec eslint "src/**/*.ts"
+      - run: pnpm exec eslint "src/**/*.ts" "test/**/*.ts"
       # Builds the app and rewrites openapi.json
       - run: pnpm generate:openapi
       - name: Check that openapi.json is up to date
         run: git diff --exit-code openapi.json
-      # There are no specs yet; drop the flag with the first one
-      - run: pnpm test --passWithNoTests
+      - run: pnpm db:migrate:prod
+      # API tests: they start the app built above
+      - run: pnpm test

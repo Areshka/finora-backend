@@ -20,8 +20,9 @@ pnpm start:dev
 | --- | --- | --- | --- |
 | postgres | `postgres:17-alpine` | 5432 | `finora_db` |
 | redis | `redis:latest` | 6379 | `finora_redis` |
+| mailpit | `axllent/mailpit:latest` | 1025 (SMTP), 8025 (inbox) | `finora_mail` |
 
-Data volumes: `finora_postgres_data`, `finora_redis_data`. Both services join the `finora_network` bridge.
+Data volumes: `finora_postgres_data`, `finora_redis_data`; Mailpit forgets its emails on restart. The services join the `finora_network` bridge.
 
 `pnpm docker:down` stops the containers and keeps the volumes.
 
@@ -29,7 +30,7 @@ Compose does not start the Nest process. The `Dockerfile` is a separate producti
 
 ## Prisma
 
-Schema files live in `prisma/schema/`. `base.prisma` has the generator and datasource only, so there is nothing to migrate until a model is added.
+Schema files live in `prisma/schema/`. `base.prisma` has the generator and datasource; each model has its own file.
 
 ```bash
 pnpm db:generate       # write src/generated/prisma
@@ -55,7 +56,9 @@ Prettier (`pnpm format`) uses no semicolons, single quotes, a print width of 100
 
 ESLint flags `any` as an error and warns when an exported function has no return type. Generated code, `dist`, and `coverage` are ignored.
 
-Jest matches `*.spec.ts` anywhere in the repo. There are no specs yet. The `moduleNameMapper` matches the TypeScript path aliases.
+Jest matches `*.spec.ts` anywhere in the repo. The `moduleNameMapper` matches the TypeScript path aliases.
+
+`test/` holds API tests that start the built app and drive it over HTTP. Before `pnpm test`, run `pnpm docker:deps`, `pnpm db:migrate` and `pnpm build`. They use `DATABASE_URL`, `REDIS_URL` and Mailpit (`MAILPIT_URL`, default `http://localhost:8025`).
 
 ## Production image
 

@@ -21,9 +21,10 @@ export class SignUpRequest extends createZodDto(
   z
     .object({
       email: EmailSchema,
-      phoneNumber: PhoneNumberSchema,
+      phoneNumber: PhoneNumberSchema.optional(),
       password: PasswordSchema,
       confirmPassword: z.string(),
+      terms: z.literal(true, { error: 'You must accept terms and conditions' }),
     })
     .refine((data) => data.password === data.confirmPassword, passwordsMatch),
 ) {}

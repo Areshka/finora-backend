@@ -9,7 +9,7 @@ export const UserSchema = z.object({
   email: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
-  phoneNumber: z.string(),
+  phoneNumber: z.string().nullable(),
   avatar: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

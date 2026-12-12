@@ -6,7 +6,7 @@ Single source of instructions for coding agents. `CLAUDE.md` imports this file. 
 
 The API of Finora, a personal finance web app: NestJS, Prisma, PostgreSQL, Redis. The frontend is a separate repository in `../finora-frontend`; its default UI language is Ukrainian.
 
-Health checks work. The auth and current-user routes are a contract only: they validate the request and answer `501`. There is no database model or auth guard yet.
+Health checks, sign-up and email confirmation work. The other auth routes and the current-user routes are a contract only: they validate the request and answer `501`.
 
 ## Layout
 
@@ -27,13 +27,13 @@ Node 22+, pnpm. Copy `.env.example` to `.env` first.
 
 ```bash
 pnpm install
-pnpm docker:deps          # Postgres and Redis
+pnpm docker:deps          # Postgres, Redis and Mailpit
 pnpm db:generate
 pnpm start:dev            # http://localhost:3000, API reference at /reference
 pnpm typecheck
 pnpm lint                 # applies fixes
 pnpm build
-pnpm test                 # fails while there are no specs
+pnpm test                 # API tests; needs docker:deps, db:migrate and build
 pnpm db:migrate
 pnpm generate:openapi     # writes openapi.json
 ```
