@@ -54,8 +54,27 @@ export class RefreshTokenRequest extends createZodDto(
 
 export class SignOutRequest extends createZodDto(z.object({ refreshToken: z.string().min(1) })) {}
 
-export class TokensResponse extends createZodDto(
-  z.object({ accessToken: z.string(), refreshToken: z.string() }),
+export class GoogleSignInRequest extends createZodDto(z.object({ idToken: z.string().min(1) })) {}
+
+export class GoogleSignUpRequest extends createZodDto(
+  z.object({
+    ticket: z.string().min(1),
+    terms: z.literal(true, { error: 'You must accept terms and conditions' }),
+  }),
+) {}
+
+const TokensSchema = z.object({ accessToken: z.string(), refreshToken: z.string() })
+
+export class TokensResponse extends createZodDto(TokensSchema) {}
+
+export class GoogleSignInResponse extends createZodDto(
+  z.object({
+    tokens: TokensSchema.optional().describe('A session of the account with this email'),
+    signUp: z
+      .object({ ticket: z.string(), email: z.string() })
+      .optional()
+      .describe('Instead of `tokens` for a new person, who has to accept the terms'),
+  }),
 ) {}
 
 export class ResetTokenResponse extends createZodDto(z.object({ token: z.string() })) {}

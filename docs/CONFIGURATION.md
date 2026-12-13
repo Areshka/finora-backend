@@ -25,6 +25,8 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `SMTP_SECURE` | `false` | `true` for TLS from the start (port 465); otherwise STARTTLS is used when offered |
 | `SMTP_USER`, `SMTP_PASSWORD` | unset | Mail account; without a user no authentication is sent |
 | `MAIL_FROM` | `Finora <no-reply@finora.local>` | Sender of every email |
+| `GOOGLE_CLIENT_ID` | unset | OAuth client that Google ID tokens must be issued for; without it Google sign-in answers `503` |
+| `GOOGLE_ISSUER` | `https://accounts.google.com` | Only a `localhost` address may replace it, for tests |
 | `DISABLE_RATE_LIMITING` | unset | `true` skips the rate limiter |
 | `PERFORMANCE_TESTING` | unset | `true` skips the rate limiter |
 | `SENTRY_DSN` | unset | Sentry, production only |
@@ -36,6 +38,10 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 ## Email
 
 Locally `pnpm docker:deps` starts Mailpit, which keeps every email: http://localhost:8025. In a deployment point the `SMTP_*` variables at a real server, for example a Gmail mailbox with an app password (`smtp.gmail.com`, port 465, `SMTP_SECURE=true`).
+
+## Google sign-in
+
+In Google Cloud Console, under Google Auth Platform, create an OAuth client of type "Web application". Its authorized redirect URI is the web app address plus `/api/auth/callback/google`, for example `http://localhost:3001/api/auth/callback/google`. The web app runs the flow and needs the client ID and secret; the API only checks the ID token and needs the client ID.
 
 ## CORS
 

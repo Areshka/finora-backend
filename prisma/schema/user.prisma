@@ -8,7 +8,8 @@ model User {
   type             UserType  @default(USER)
   // Stored lowercased
   email            String    @unique
-  passwordHash     String
+  // Empty for an account made with Google, until password recovery sets one
+  passwordHash     String?
   phoneNumber      String?
   emailConfirmedAt DateTime?
   termsAcceptedAt  DateTime

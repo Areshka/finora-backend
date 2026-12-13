@@ -44,6 +44,8 @@ export const loggerOptions: LoggerOptions = {
       'body.refreshToken',
       'body.token',
       'body.code',
+      'body.idToken',
+      'body.ticket',
     ],
     remove: true,
   },

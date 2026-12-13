@@ -13,6 +13,8 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger'
 
+import { GoogleSignInUseCase } from '~/use-cases/auth/google-sign-in.use-case'
+import { GoogleSignUpUseCase } from '~/use-cases/auth/google-sign-up.use-case'
 import { RenewSessionUseCase } from '~/use-cases/auth/renew-session.use-case'
 import { RequestPasswordRecoveryUseCase } from '~/use-cases/auth/request-password-recovery.use-case'
 import { ResendVerificationCodeUseCase } from '~/use-cases/auth/resend-verification-code.use-case'
@@ -28,6 +30,9 @@ import type { AccessTokenPayload } from '@infrastructure/security/access-token'
 
 import {
   ForgotPasswordRequest,
+  GoogleSignInRequest,
+  GoogleSignInResponse,
+  GoogleSignUpRequest,
   RefreshTokenRequest,
   ResetPasswordRequest,
   ResetTokenResponse,
@@ -65,6 +70,8 @@ export class AuthController {
     private readonly requestPasswordRecoveryUseCase: RequestPasswordRecoveryUseCase,
     private readonly verifyRecoveryCodeUseCase: VerifyRecoveryCodeUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
+    private readonly googleSignInUseCase: GoogleSignInUseCase,
+    private readonly googleSignUpUseCase: GoogleSignUpUseCase,
   ) {}
 
   @Post('sign-in')
@@ -88,6 +95,23 @@ export class AuthController {
       phoneNumber: body.phoneNumber,
       locale,
     })
+  }
+
+  // Called by the web app's server with the ID token it got from Google
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GoogleSignInResponse })
+  @ApiUnauthorizedResponse({ type: ErrorResponse })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse })
+  google(@Body() body: GoogleSignInRequest): Promise<GoogleSignInResponse> {
+    return this.googleSignInUseCase.execute(body.idToken)
+  }
+
+  @Post('google/sign-up')
+  @ApiCreatedResponse({ type: TokensResponse })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse })
+  googleSignUp(@Body() body: GoogleSignUpRequest): Promise<TokensResponse> {
+    return this.googleSignUpUseCase.execute(body.ticket)
   }
 
   @Post('verify-email')

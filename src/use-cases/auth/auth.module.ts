@@ -5,6 +5,11 @@ import { MailModule } from '@infrastructure/mail/mail.module'
 
 import { CodeQuotaService } from './code-quota.service'
 import { EmailCodeService } from './email-code.service'
+import { GoogleAccountService } from './google-account.service'
+import { GoogleIdentityService } from './google-identity.service'
+import { GoogleSignInUseCase } from './google-sign-in.use-case'
+import { GoogleSignUpTicketService } from './google-sign-up-ticket.service'
+import { GoogleSignUpUseCase } from './google-sign-up.use-case'
 import { PasswordPauseService } from './password-pause.service'
 import { PasswordResetTokenService } from './password-reset-token.service'
 import { RenewSessionUseCase } from './renew-session.use-case'
@@ -37,6 +42,11 @@ import { VerifyRecoveryCodeUseCase } from './verify-recovery-code.use-case'
     RequestPasswordRecoveryUseCase,
     VerifyRecoveryCodeUseCase,
     ResetPasswordUseCase,
+    GoogleAccountService,
+    GoogleIdentityService,
+    GoogleSignUpTicketService,
+    GoogleSignInUseCase,
+    GoogleSignUpUseCase,
   ],
   exports: [
     RenewSessionUseCase,
@@ -48,6 +58,8 @@ import { VerifyRecoveryCodeUseCase } from './verify-recovery-code.use-case'
     RequestPasswordRecoveryUseCase,
     VerifyRecoveryCodeUseCase,
     ResetPasswordUseCase,
+    GoogleSignInUseCase,
+    GoogleSignUpUseCase,
   ],
 })
 export class AuthModule {}
