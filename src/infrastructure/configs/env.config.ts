@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const GOOGLE_ISSUER = 'https://accounts.google.com'
+const LOCAL_ADDRESS = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+$/
+
 export const envSchema = z.object({
   // Environment
   ENV_NAME: z.string().default('development'),
@@ -33,6 +36,20 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('Finora <no-reply@finora.local>'),
+  // Google sign-in: off while the client ID is empty
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((val) => val || undefined),
+  // Another issuer only on this machine, for the fake Google of the tests
+  GOOGLE_ISSUER: z
+    .string()
+    .optional()
+    .transform((val) => val || GOOGLE_ISSUER)
+    .refine(
+      (val) => val === GOOGLE_ISSUER || LOCAL_ADDRESS.test(val),
+      `GOOGLE_ISSUER must be ${GOOGLE_ISSUER} or a localhost address`,
+    ),
   // Rate limiting
   DISABLE_RATE_LIMITING: z
     .string()
