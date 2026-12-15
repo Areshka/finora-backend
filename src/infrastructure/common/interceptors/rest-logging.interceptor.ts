@@ -15,6 +15,8 @@ import { Prisma } from '~/generated/prisma/client'
 import { setTraceId } from '@infrastructure/logger/logger'
 import { LoggerService } from '@infrastructure/logger/logger-service'
 
+import { SENSITIVE_DATA } from '@common/decorators/sensitive-data.decorator'
+
 interface RequestWithOptionalUser extends Request {
   user?: {
     sub?: string
@@ -43,10 +45,13 @@ export class RestLoggingInterceptor implements NestInterceptor {
 
     context.switchToHttp().getResponse<Response>().set('X-Request-Id', traceId)
 
+    const sensitive = Reflect.getMetadata(SENSITIVE_DATA, context.getClass()) === true
+
     const params: RequestLogData = {
       method: request.method,
       url: request.url,
-      body: request.body,
+      // Logged neither here nor, through `params`, by any line below
+      body: sensitive ? undefined : request.body,
       clientIp: this.extractClientIp(request),
       userAgent: request.get('User-Agent'),
       userId: request.user?.sub ?? 'anonymous',
@@ -62,6 +67,10 @@ export class RestLoggingInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       catchError((err) => {
+        if (sensitive) {
+          return this.failedSensitive(err, params, startedAt)
+        }
+
         if (err instanceof Prisma.PrismaClientKnownRequestError) {
           this.logger.error('Request finished with Prisma error', {
             ...params,
@@ -106,6 +115,37 @@ export class RestLoggingInterceptor implements NestInterceptor {
           responseSize: response.get('Content-Length'),
         })
       }),
+    )
+  }
+
+  /**
+   * The message of an error may quote the data, and so may the first lines of its stack: only
+   * the name, the code and the places in the code are logged.
+   */
+  private failedSensitive(
+    err: unknown,
+    params: RequestLogData,
+    startedAt: bigint,
+  ): Observable<never> {
+    const status = err instanceof HttpException ? err.getStatus() : 500
+    const level: Level = this.isServerError(status) ? 'error' : 'debug'
+    const { name, code, stack } = (err ?? {}) as { name?: string; code?: string; stack?: string }
+
+    this.logger[level](`Request finished with error`, {
+      ...params,
+      duration: this.fromStarted(startedAt),
+      status,
+      errorName: name,
+      errorCode: code,
+      ...(level === 'error' && {
+        frames: stack?.split('\n').filter((line) => /^\s+at .+:\d+:\d+\)?$/.test(line)),
+      }),
+    })
+
+    return throwError(() =>
+      err instanceof HttpException
+        ? err
+        : new InternalServerErrorException('Internal server error'),
     )
   }
 

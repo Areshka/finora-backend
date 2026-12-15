@@ -6,7 +6,7 @@ Single source of instructions for coding agents. `CLAUDE.md` imports this file. 
 
 The API of Finora, a personal finance web app: NestJS, Prisma, PostgreSQL, Redis. The frontend is a separate repository in `../finora-frontend`; its default UI language is Ukrainian.
 
-Health checks and the auth routes work. The current-user routes are a contract only: they validate the request and answer `501`.
+Health checks, the auth routes and the finance routes (categories, statement import, operations by month) work. The current-user routes are a contract only: they validate the request and answer `501`.
 
 ## Layout
 
@@ -42,7 +42,7 @@ pnpm generate:openapi     # writes openapi.json
 
 1. **Contract.** DTOs in `presentation/dto` are the source of truth. After changing a DTO or a route run `pnpm generate:openapi` here, then `pnpm generate:api-types` in the frontend. Never edit `openapi.json` or the frontend `api-types.ts` by hand.
 2. **Errors.** A response carries either `error` (a message the user sees) or `errors` (`{ field: string[] }`, field names as in the request), never both. Throw Nest `HttpException`s; do not build error bodies in controllers. Internal details never go into `error`.
-3. **Secrets in logs.** A new request field holding a password, token or code goes into the `redact` list in `infrastructure/configs/logger.config.ts`.
+3. **Secrets in logs.** A new request field holding a password, token or code goes into the `redact` list in `infrastructure/configs/logger.config.ts`. A controller that receives financial data carries `@SensitiveData()`.
 4. **Layers.** Controllers only call use cases; use cases do not read `Request` or set status codes; `infrastructure` does not import from `use-cases`.
 5. **Env.** A new variable goes into `env.config.ts`, `.env.example` and `docs/CONFIGURATION.md`. Read it through `env`, not `process.env`.
 6. **Migrations.** Change `prisma/schema/` and run `pnpm db:migrate`. Never edit a migration that is already committed. `src/generated/` is off limits.

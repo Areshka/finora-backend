@@ -39,7 +39,7 @@ src/
         └── utils/
 ```
 
-`src/core/` is not in the tree yet. The `@core/*` alias is already configured for domain contracts that must stay free of NestJS: Zod schemas, interfaces, and types. Create the folder with the first feature that needs them. The health check keeps its schema next to the DTO in `presentation/dto`.
+`src/core/` holds domain contracts that must stay free of NestJS: Zod schemas, interfaces, and types, imported through the `@core/*` alias. The health check keeps its schema next to the DTO in `presentation/dto`.
 
 ## What each layer owns
 

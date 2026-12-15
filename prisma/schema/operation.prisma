@@ -1,0 +1,32 @@
+enum OperationType {
+  EXPENSE
+  INCOME
+  // Between the person's own cards: neither an expense nor income
+  TRANSFER
+}
+
+model Operation {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  type         OperationType
+  // In hryvnias; negative is money out
+  amount       Decimal       @db.Decimal(14, 2)
+  // The wall-clock time of the statement, which names no time zone
+  occurredAt   DateTime      @db.Timestamp(0)
+  cardLast4    String?       @db.VarChar(4)
+  description  String
+  bankCategory String
+  categoryId   String?       @db.Uuid
+  // Recognises the operation in a later statement; written once, at import
+  sourceKey    String
+  // One per confirmed import
+  importId     String        @db.Uuid
+  createdAt    DateTime      @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  @@index([userId, occurredAt])
+  @@index([userId, sourceKey])
+  @@map("operations")
+}

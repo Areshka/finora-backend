@@ -1,0 +1,15 @@
+model Category {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @db.Uuid
+  // As given; category names are not translated
+  name     String
+  // Place in the list
+  position Int
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operations      Operation[]
+  payeeCategories PayeeCategory[]
+
+  @@unique([userId, name])
+  @@map("categories")
+}

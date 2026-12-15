@@ -46,6 +46,8 @@ export const loggerOptions: LoggerOptions = {
       'body.code',
       'body.idToken',
       'body.ticket',
+      // Amounts, descriptions and card numbers of a statement
+      'body.operations',
     ],
     remove: true,
   },
