@@ -17,10 +17,10 @@ model Operation {
   description  String
   bankCategory String
   categoryId   String?       @db.Uuid
-  // Recognises the operation in a later statement; written once, at import
-  sourceKey    String
-  // One per confirmed import
-  importId     String        @db.Uuid
+  // Recognises the operation in a later statement; written once, at import. Empty for a manual one
+  sourceKey    String?
+  // One per confirmed import. Empty for a manual operation
+  importId     String?       @db.Uuid
   createdAt    DateTime      @default(now())
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -28,5 +28,19 @@ model Operation {
 
   @@index([userId, occurredAt])
   @@index([userId, sourceKey])
+  @@index([userId, importId])
   @@map("operations")
+}
+
+// A key the statement no longer adds: its operation was deleted, or it is the same as a manual one
+model IgnoredSourceKey {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  sourceKey String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sourceKey])
+  @@map("ignored_source_keys")
 }

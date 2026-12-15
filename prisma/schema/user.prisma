@@ -21,9 +21,10 @@ model User {
   sessions   Session[]
   emailCodes EmailCode[]
 
-  categories      Category[]
-  operations      Operation[]
-  payeeCategories PayeeCategory[]
+  categories        Category[]
+  operations        Operation[]
+  payeeCategories   PayeeCategory[]
+  ignoredSourceKeys IgnoredSourceKey[]
 
   @@map("users")
 }

@@ -2,15 +2,9 @@ import { Injectable } from '@nestjs/common'
 
 import { OperationType, Prisma } from '~/generated/prisma/client'
 
-import type { OperationTypeName, StatementOperation } from '@core/schemas/operation.schema'
-
 import { PrismaService } from '@infrastructure/database/prisma.service'
 
-export interface ListedOperation extends StatementOperation {
-  id: string
-  type: OperationTypeName
-  categoryId: string | null
-}
+import { type ListedOperation, toListedOperation } from './listed-operation'
 
 export const OPERATIONS_PAGE_SIZE = 25
 
@@ -60,16 +54,7 @@ export class ListOperationsUseCase {
       pageSize: OPERATIONS_PAGE_SIZE,
       total,
       totals: { income: sum(OperationType.INCOME), expenses: sum(OperationType.EXPENSE) },
-      data: operations.map((operation) => ({
-        id: operation.id,
-        type: operation.type.toLowerCase() as OperationTypeName,
-        occurredAt: operation.occurredAt.toISOString().slice(0, 19),
-        cardLast4: operation.cardLast4,
-        description: operation.description,
-        bankCategory: operation.bankCategory,
-        amount: operation.amount.toFixed(2),
-        categoryId: operation.categoryId,
-      })),
+      data: operations.map(toListedOperation),
     }
   }
 }

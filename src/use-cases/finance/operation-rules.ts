@@ -58,3 +58,73 @@ export const markSaved = (keys: string[], savedCounts: Map<string, number>): boo
     return true
   })
 }
+
+/** How far apart, in calendar days, a manual operation and a statement row may be to match. */
+export const MATCH_DAYS = 2
+
+const DAY = 24 * 60 * 60 * 1000
+
+/** The calendar day of a wall-clock time, as a number of days; the time of day is left out. */
+export const dayOf = (occurredAt: string | Date): number => {
+  const value =
+    typeof occurredAt === 'string' ? new Date(`${occurredAt.slice(0, 10)}Z`) : occurredAt
+
+  return Math.floor(value.getTime() / DAY)
+}
+
+export interface MatchRow {
+  type: OperationTypeName
+  amount: string
+  occurredAt: string
+}
+
+export interface MatchCandidate {
+  id: string
+  type: OperationTypeName
+  amount: string
+  occurredAt: string
+}
+
+/**
+ * Pairs rows with free manual operations of the same type and amount at most two calendar days
+ * away. Closest dates are paired first, and an operation answers one row only.
+ * Returns the index of the operation for each row, or `undefined`.
+ */
+export const matchManual = (
+  rows: (MatchRow | null)[],
+  candidates: MatchCandidate[],
+): (MatchCandidate | undefined)[] => {
+  const pairs = rows.flatMap((row, index) =>
+    row
+      ? candidates.flatMap((candidate) => {
+          const distance = Math.abs(dayOf(row.occurredAt) - dayOf(candidate.occurredAt))
+
+          return candidate.type === row.type &&
+            new Prisma.Decimal(candidate.amount).equals(row.amount) &&
+            distance <= MATCH_DAYS
+            ? [{ index, candidate, distance }]
+            : []
+        })
+      : [],
+  )
+
+  pairs.sort(
+    (a, b) =>
+      a.distance - b.distance ||
+      a.index - b.index ||
+      a.candidate.occurredAt.localeCompare(b.candidate.occurredAt) ||
+      a.candidate.id.localeCompare(b.candidate.id),
+  )
+
+  const matched: (MatchCandidate | undefined)[] = rows.map(() => undefined)
+  const taken = new Set<string>()
+
+  for (const { index, candidate } of pairs) {
+    if (!matched[index] && !taken.has(candidate.id)) {
+      matched[index] = candidate
+      taken.add(candidate.id)
+    }
+  }
+
+  return matched
+}

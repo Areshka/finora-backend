@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 
-import { Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common'
+import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common'
 
 import { OperationType, Prisma } from '~/generated/prisma/client'
 
@@ -8,12 +8,24 @@ import type { StatementOperation } from '@core/schemas/operation.schema'
 
 import { PrismaService } from '@infrastructure/database/prisma.service'
 
-import { markSaved, operationType, payeeOf, sourceKeyOf } from './operation-rules'
+import { lockAccount } from './lock-account'
+import {
+  MATCH_DAYS,
+  dayOf,
+  markSaved,
+  operationType,
+  payeeOf,
+  sourceKeyOf,
+} from './operation-rules'
 import { countSaved } from './saved-operations'
 
 export interface ConfirmedOperation extends StatementOperation {
   categoryId: string | null
+  /** The manual operation this row is the same as; the row is not saved. */
+  sameAsOperationId?: string | null
 }
+
+const NOT_THE_SAME = 'This row is not the same as that operation'
 
 export interface ImportResult {
   saved: number
@@ -53,15 +65,19 @@ export class ConfirmImportUseCase {
     operations: ConfirmedOperation[],
   ): Promise<ImportResult> {
     // One confirmation of an account at a time, so that two cannot both find a row new
-    const locked = await tx.$queryRaw<unknown[]>`
-      SELECT 1 FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`
+    await lockAccount(tx, userId)
 
-    if (!locked.length) {
-      throw new UnauthorizedException()
-    }
-
+    // Held until the end, so that deleting a category waits for this import
+    const wanted = [
+      ...new Set(operations.flatMap(({ categoryId }) => (categoryId ? [categoryId] : []))),
+    ]
     const own = new Set(
-      (await tx.category.findMany({ where: { userId }, select: { id: true } })).map(({ id }) => id),
+      (
+        await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM categories
+          WHERE "userId" = ${userId}::uuid AND id::text = ANY(${wanted}::text[])
+          ORDER BY id FOR SHARE`
+      ).map(({ id }) => id),
     )
     const foreign = operations.flatMap(({ categoryId }, row) =>
       categoryId && !own.has(categoryId) ? [row] : [],
@@ -73,8 +89,11 @@ export class ConfirmImportUseCase {
 
     const keys = operations.map(sourceKeyOf)
     const saved = markSaved(keys, await countSaved(tx, userId, keys))
+    const sameRows = await this.checkSame(tx, userId, operations, saved)
     const added = operations.flatMap((operation, row) =>
-      saved[row] ? [] : [{ ...operation, row, key: keys[row], type: operationType(operation) }],
+      saved[row] || sameRows.has(row)
+        ? []
+        : [{ ...operation, row, key: keys[row], type: operationType(operation) }],
     )
     const missing = added.filter(({ type, categoryId }) => type === 'expense' && !categoryId)
 
@@ -86,6 +105,11 @@ export class ConfirmImportUseCase {
     }
 
     const importId = randomUUID()
+
+    // The statement does not add these rows again: the manual operation stands for them
+    await tx.ignoredSourceKey.createMany({
+      data: [...sameRows].map((row) => ({ userId, sourceKey: keys[row] })),
+    })
 
     await tx.operation.createMany({
       data: added.map((operation) => ({
@@ -118,6 +142,60 @@ export class ConfirmImportUseCase {
       data: [...choices].map(([payee, categoryId]) => ({ userId, payee, categoryId })),
     })
 
-    return { saved: added.length, alreadyImported: operations.length - added.length }
+    return {
+      saved: added.length,
+      alreadyImported: operations.length - added.length - sameRows.size,
+    }
+  }
+
+  /**
+   * The rows said to be the same as a manual operation, checked again: the operation is the
+   * account's own and manual, of the row's type and amount, at most two days away, and answers
+   * one row. Anything else refuses the whole request.
+   */
+  private async checkSame(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    operations: ConfirmedOperation[],
+    saved: boolean[],
+  ): Promise<Set<number>> {
+    const rows = operations.flatMap(({ sameAsOperationId }, row) =>
+      sameAsOperationId ? [{ row, id: sameAsOperationId }] : [],
+    )
+
+    if (!rows.length) {
+      return new Set()
+    }
+
+    if (new Set(rows.map(({ id }) => id)).size < rows.length) {
+      throw new ConflictException(NOT_THE_SAME)
+    }
+
+    const manual = new Map(
+      (
+        await tx.operation.findMany({
+          where: { userId, importId: null, id: { in: rows.map(({ id }) => id) } },
+        })
+      ).map((operation) => [operation.id, operation]),
+    )
+
+    for (const { row, id } of rows) {
+      const operation = manual.get(id)
+      const { amount, occurredAt } = operations[row]
+      const type = operationType(operations[row])
+
+      if (
+        !operation ||
+        saved[row] ||
+        type === 'transfer' ||
+        operation.type !== TYPES[type] ||
+        !operation.amount.equals(amount) ||
+        Math.abs(dayOf(occurredAt) - dayOf(operation.occurredAt)) > MATCH_DAYS
+      ) {
+        throw new ConflictException(NOT_THE_SAME)
+      }
+    }
+
+    return new Set(rows.map(({ row }) => row))
   }
 }
