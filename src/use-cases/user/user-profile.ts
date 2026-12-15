@@ -12,6 +12,7 @@ export const toProfile = (user: User): UserResponse => ({
     phoneNumber: user.phoneNumber,
     avatar: null,
     hasPassword: user.passwordHash !== null,
+    createdWithGoogle: user.createdWithGoogle,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   },

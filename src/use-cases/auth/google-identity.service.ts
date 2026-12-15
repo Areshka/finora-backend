@@ -25,6 +25,21 @@ const unavailable = (): ServiceUnavailableException =>
 const refused = (): UnauthorizedException =>
   new UnauthorizedException('Google sign-in failed. Try again')
 
+export interface GoogleIdentity {
+  email: string
+  firstName: string | null
+  lastName: string | null
+}
+
+const NAME_LENGTH = 100
+
+const nameOf = (claim: unknown): string | null => {
+  if (typeof claim !== 'string') return null
+  const name = claim.trim().slice(0, NAME_LENGTH).trim()
+
+  return name || null
+}
+
 /** Checks the ID token that the web app received from Google. */
 @Injectable()
 export class GoogleIdentityService {
@@ -32,7 +47,7 @@ export class GoogleIdentityService {
   private keys?: Promise<KeySet>
 
   /** The email of the person, lowercased, once Google has proved that it is theirs. */
-  async verify(idToken: string): Promise<{ email: string }> {
+  async verify(idToken: string): Promise<GoogleIdentity> {
     const audience = this.clientId()
     let claims
 
@@ -61,7 +76,11 @@ export class GoogleIdentityService {
 
     if (claims.email_verified !== true || typeof claims.email !== 'string') throw refused()
 
-    return { email: claims.email.toLowerCase() }
+    return {
+      email: claims.email.toLowerCase(),
+      firstName: nameOf(claims.given_name),
+      lastName: nameOf(claims.family_name),
+    }
   }
 
   /** The OAuth client of this app; without one Google sign-in is off. */

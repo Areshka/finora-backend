@@ -15,6 +15,11 @@ export const UserSchema = z.object({
   hasPassword: z
     .boolean()
     .describe('False for an account made with Google that has not set a password yet'),
+  createdWithGoogle: z
+    .boolean()
+    .describe(
+      'True when the account was made by signing up with Google; false for older and password accounts',
+    ),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
