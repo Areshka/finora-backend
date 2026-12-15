@@ -17,6 +17,7 @@ import { UserController } from '@presentation/controllers/user.controller'
 import { AuthModule } from '@use-cases/auth/auth.module'
 import { FinanceModule } from '@use-cases/finance/finance.module'
 import { HealthCheckModule } from '@use-cases/health-check/health-check.module'
+import { UserModule } from '@use-cases/user/user.module'
 
 import { ZodValidationPipe } from '@common/pipe/zod-validation.pipe'
 
@@ -30,6 +31,7 @@ import { ZodValidationPipe } from '@common/pipe/zod-validation.pipe'
     HealthCheckModule,
     AuthModule,
     FinanceModule,
+    UserModule,
   ],
   controllers: [
     HealthCheckController,

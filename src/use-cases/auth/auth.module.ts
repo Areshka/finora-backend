@@ -49,6 +49,7 @@ import { VerifyRecoveryCodeUseCase } from './verify-recovery-code.use-case'
     GoogleSignUpUseCase,
   ],
   exports: [
+    PasswordPauseService,
     RenewSessionUseCase,
     SignInUseCase,
     SignOutUseCase,

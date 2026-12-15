@@ -31,7 +31,6 @@ interface RequestLogData {
   clientIp: string
   userAgent?: string
   userId?: string
-  userEmail?: string
   referer?: string
   contentLength?: number
 }
@@ -55,7 +54,6 @@ export class RestLoggingInterceptor implements NestInterceptor {
       clientIp: this.extractClientIp(request),
       userAgent: request.get('User-Agent'),
       userId: request.user?.sub ?? 'anonymous',
-      userEmail: request.user?.email ?? 'anonymous',
       referer: request.get('Referer'),
       contentLength: request.get('Content-Length')
         ? parseInt(request.get('Content-Length')!, 10)

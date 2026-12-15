@@ -22,7 +22,8 @@ export class RequestPasswordRecoveryUseCase {
   execute({ email, locale }: { email: string; locale: MailLocale }): void {
     this.send(email.toLowerCase(), locale).catch((error: unknown) => {
       this.logger.error('Could not send the recovery code', {
-        reason: error instanceof Error ? error.message : String(error),
+        // Not the message: an SMTP error quotes the address of the recipient
+        reason: error instanceof Error ? error.name : 'unknown',
       })
     })
   }

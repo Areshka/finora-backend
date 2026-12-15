@@ -10,26 +10,36 @@ export const UserSchema = z.object({
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
   phoneNumber: z.string().nullable(),
+  // Not built yet: always `null`
   avatar: z.string().nullable(),
+  hasPassword: z
+    .boolean()
+    .describe('False for an account made with Google that has not set a password yet'),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 
 export class UserResponse extends createZodDto(z.object({ data: UserSchema })) {}
 
+const NameSchema = z.string().trim().max(100).nullable().optional()
+
+/** Partial: an absent field stays; `null` or an empty string clears it. */
 export class UpdateUserRequest extends createZodDto(
-  z.object({
-    firstName: z.string().max(100).nullable().optional(),
-    lastName: z.string().max(100).nullable().optional(),
-    phoneNumber: PhoneNumberSchema.optional(),
-    avatar: z.string().max(2048).nullable().optional(),
+  z.strictObject({
+    firstName: NameSchema,
+    lastName: NameSchema,
+    phoneNumber: PhoneNumberSchema.or(z.literal('')).nullable().optional(),
   }),
 ) {}
 
 export class ChangePasswordRequest extends createZodDto(
   z
     .object({
-      currentPassword: z.string().min(1).max(50),
+      currentPassword: z
+        .string()
+        .max(50)
+        .optional()
+        .describe('Required when the account has a password; ignored when it has none'),
       newPassword: PasswordSchema,
       confirmPassword: z.string(),
     })
@@ -37,4 +47,18 @@ export class ChangePasswordRequest extends createZodDto(
       path: ['confirmPassword'],
       message: 'The passwords do not match',
     }),
+) {}
+
+export class DeleteAccountRequest extends createZodDto(
+  // A DELETE may arrive without a body
+  z.preprocess(
+    (value) => value ?? {},
+    z.object({
+      currentPassword: z
+        .string()
+        .max(50)
+        .optional()
+        .describe('Required when the account has a password'),
+    }),
+  ) as unknown as z.ZodObject<{ currentPassword: z.ZodOptional<z.ZodString> }>,
 ) {}
