@@ -5,6 +5,8 @@ model Category {
   name     String
   // Place in the list
   position Int
+  // A key of the fixed icon set; empty means the icon follows the name
+  icon     String?
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   operations      Operation[]

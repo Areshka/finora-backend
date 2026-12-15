@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger'
 import { createZodDto } from 'nestjs-zod'
 import { z } from 'zod'
 
@@ -8,6 +9,11 @@ export const OperationSchema = StatementOperationSchema.extend({
   type: z.enum(OPERATION_TYPES),
   categoryId: z.string().nullable(),
 })
+
+export class OperationResponse extends createZodDto(OperationSchema) {}
+
+// The generated schema reads a nullable string as an array of strings
+ApiProperty({ type: String, nullable: true })(OperationResponse.prototype, 'categoryId')
 
 export class OperationMonthQuery extends createZodDto(
   z.object({
@@ -30,3 +36,48 @@ export class OperationMonthResponse extends createZodDto(
       .describe('Over the whole month, without a sign; transfers are in neither'),
   }),
 ) {}
+
+const isRealDate = (value: string): boolean => {
+  const date = new Date(`${value}T00:00:00Z`)
+
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
+}
+
+const ManualOperationFields = {
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine(isRealDate, 'Invalid date')
+    .refine((value) => value >= '2000-01-01' && value <= '2100-12-31', 'Date out of range')
+    .describe('Calendar date, `YYYY-MM-DD`, from 2000 to 2100'),
+  amount: z
+    .string()
+    .regex(/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/)
+    .refine((value) => Number(value) > 0, 'Must be above zero')
+    .describe('Above zero, up to two decimals, in hryvnias; the sign comes from the type'),
+  categoryId: z
+    .uuid()
+    .nullish()
+    .describe('Required for an expense; an income and a transfer have none'),
+  description: z
+    .string()
+    .max(500)
+    .regex(/^[^\0]*$/)
+    .optional()
+    .describe('Up to 500 characters'),
+}
+
+export class CreateOperationRequest extends createZodDto(
+  z.object({ ...ManualOperationFields, type: z.enum(['expense', 'income']) }),
+) {}
+
+export class UpdateOperationRequest extends createZodDto(
+  z.object({
+    ...ManualOperationFields,
+    type: z
+      .enum(OPERATION_TYPES)
+      .describe('A transfer stays `transfer`; any other can be `expense` or `income`'),
+  }),
+) {}
+
+export class OperationIdParam extends createZodDto(z.object({ id: z.uuid() })) {}

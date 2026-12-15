@@ -1,15 +1,37 @@
-import { Controller, Get, UseGuards } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common'
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger'
 
 import type { AccessTokenPayload } from '@infrastructure/security/access-token'
 
-import { CategoriesResponse } from '@presentation/dto/category.dto'
+import {
+  CategoriesResponse,
+  CategoryIdParam,
+  CategoryResponse,
+  CreateCategoryRequest,
+  DeleteCategoryQuery,
+} from '@presentation/dto/category.dto'
 import { ErrorResponse } from '@presentation/dto/common.dto'
 
 import { CategoryService } from '@use-cases/finance/category.service'
@@ -24,6 +46,7 @@ import { ConfirmedEmailGuard } from '@common/guards/confirmed-email.guard'
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ type: ErrorResponse })
 @ApiForbiddenResponse({ type: ErrorResponse })
+@ApiUnprocessableEntityResponse({ type: ErrorResponse })
 @UseGuards(AccessTokenGuard, ConfirmedEmailGuard)
 @SensitiveData()
 export class CategoryController {
@@ -33,5 +56,31 @@ export class CategoryController {
   @ApiOkResponse({ type: CategoriesResponse })
   async list(@CurrentUser() user: AccessTokenPayload): Promise<CategoriesResponse> {
     return { data: await this.categories.list(user.id) }
+  }
+
+  @Post()
+  @ApiCreatedResponse({ type: CategoryResponse })
+  @ApiConflictResponse({ type: ErrorResponse, description: 'The name is taken' })
+  create(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body() body: CreateCategoryRequest,
+  ): Promise<CategoryResponse> {
+    return this.categories.create(user.id, body.name, body.icon)
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({
+    type: ErrorResponse,
+    description: 'It holds operations and no `moveTo` is given, or it changed meanwhile',
+  })
+  remove(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param() { id }: CategoryIdParam,
+    @Query() { moveTo }: DeleteCategoryQuery,
+  ): Promise<void> {
+    return this.categories.remove(user.id, id, moveTo)
   }
 }
