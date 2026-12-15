@@ -8,10 +8,14 @@ import { RedisModule } from '@infrastructure/redis/redis.module'
 import { SecurityModule } from '@infrastructure/security/security.module'
 
 import { AuthController } from '@presentation/controllers/auth.controller'
+import { CategoryController } from '@presentation/controllers/category.controller'
 import { HealthCheckController } from '@presentation/controllers/health-check.controller'
+import { ImportController } from '@presentation/controllers/import.controller'
+import { OperationController } from '@presentation/controllers/operation.controller'
 import { UserController } from '@presentation/controllers/user.controller'
 
 import { AuthModule } from '@use-cases/auth/auth.module'
+import { FinanceModule } from '@use-cases/finance/finance.module'
 import { HealthCheckModule } from '@use-cases/health-check/health-check.module'
 
 import { ZodValidationPipe } from '@common/pipe/zod-validation.pipe'
@@ -25,8 +29,16 @@ import { ZodValidationPipe } from '@common/pipe/zod-validation.pipe'
     SecurityModule,
     HealthCheckModule,
     AuthModule,
+    FinanceModule,
   ],
-  controllers: [HealthCheckController, AuthController, UserController],
+  controllers: [
+    HealthCheckController,
+    AuthController,
+    UserController,
+    CategoryController,
+    ImportController,
+    OperationController,
+  ],
   providers: [
     {
       provide: APP_PIPE,

@@ -45,8 +45,10 @@
     "nodemailer": "^10.6.6",
     "pg": "^8.23.0",
     "pino": "^10.3.1",
+    "read-excel-file": "^9.3.27",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "unzipper-esm": "^0.13.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {
