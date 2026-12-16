@@ -1925,6 +1925,27 @@
           "Dashboard"
         ]
       }
+    },
+    "/api/v1/stats/public": {
+      "get": {
+        "operationId": "StatsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Stats"
+        ]
+      }
     }
   },
   "info": {
@@ -3454,6 +3475,27 @@
           "incomeUsedPercent",
           "previous",
           "categories"
+        ]
+      },
+      "PublicStatsResponse": {
+        "type": "object",
+        "properties": {
+          "recorded": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Operations of all accounts"
+          },
+          "imported": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Those of them that came from a statement"
+          }
+        },
+        "required": [
+          "recorded",
+          "imported"
         ]
       }
     }
