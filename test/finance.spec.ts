@@ -282,6 +282,21 @@ describe('Statement import', () => {
     expect(await count(token)).toBe(0)
   })
 
+  it('suggests a starting category after it is renamed', async () => {
+    const token = await account()
+    const id = (await categories(token)).get('Продукти')
+    const renamed = await call(`categories/${id}`, token, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Yizha', icon: null, color: 1 }),
+    })
+    expect(renamed.status).toBe(200)
+
+    const { body } = await preview(token, statement([SHOP]))
+
+    expect(body.operations).toEqual([expect.objectContaining({ categoryId: id })])
+  })
+
   it('leaves out rows of a card not in hryvnias and says how many (REQ-10)', async () => {
     const token = await account()
     const { body } = await preview(

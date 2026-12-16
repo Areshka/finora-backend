@@ -4,6 +4,8 @@ import { Request, Response } from 'express'
 import { getTraceId } from '@infrastructure/logger/logger'
 import { LoggerService } from '@infrastructure/logger/logger-service'
 
+import { withoutQuery } from '@common/utils/without-query'
+
 /**
  * Error body expected by the frontend: either `error` (a message to show)
  * or `errors` (messages per form field), never both.
@@ -24,7 +26,7 @@ export abstract class BaseExceptionFilter {
   protected createBaseResponse(request: Request, statusCode: number): BaseErrorResponse {
     return {
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: withoutQuery(request.url),
       statusCode,
       requestId: getTraceId() ?? (request.headers['x-request-id'] as string),
     }

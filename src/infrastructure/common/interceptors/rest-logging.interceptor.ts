@@ -16,6 +16,7 @@ import { setTraceId } from '@infrastructure/logger/logger'
 import { LoggerService } from '@infrastructure/logger/logger-service'
 
 import { SENSITIVE_DATA } from '@common/decorators/sensitive-data.decorator'
+import { withoutQuery } from '@common/utils/without-query'
 
 interface RequestWithOptionalUser extends Request {
   user?: {
@@ -48,13 +49,14 @@ export class RestLoggingInterceptor implements NestInterceptor {
 
     const params: RequestLogData = {
       method: request.method,
-      url: request.url,
+      // The query of a search holds an amount or a part of a description
+      url: sensitive ? withoutQuery(request.url) : request.url,
       // Logged neither here nor, through `params`, by any line below
       body: sensitive ? undefined : request.body,
       clientIp: this.extractClientIp(request),
       userAgent: request.get('User-Agent'),
       userId: request.user?.sub ?? 'anonymous',
-      referer: request.get('Referer'),
+      referer: sensitive ? withoutQuery(request.get('Referer')) : request.get('Referer'),
       contentLength: request.get('Content-Length')
         ? parseInt(request.get('Content-Length')!, 10)
         : undefined,

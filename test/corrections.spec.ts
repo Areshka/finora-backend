@@ -416,6 +416,64 @@ describe('Corrections of operations and categories', () => {
   })
 
   describe('categories', () => {
+    it('changes a category, and keeps a renamed starting one for the import', async () => {
+      const token = await account()
+      const first = async (): Promise<{ id: string; name: string }> =>
+        ((await call('GET', 'categories', token)).body.data as never[])[0] as {
+          id: string
+          name: string
+        }
+      const { id } = await first()
+      const change = { name: '  Yizha  ', icon: 'gift', color: 7 }
+
+      const changed = await call('PATCH', `categories/${id}`, token, change)
+      expect(changed.status).toBe(200)
+      expect(changed.body).toEqual({ id, name: 'Yizha', icon: 'gift', color: 7 })
+      expect(await first()).toEqual(changed.body)
+
+      const same = await call('PATCH', `categories/${id}`, token, {
+        name: 'YIZHA',
+        icon: null,
+        color: 7,
+      })
+      expect(same.body).toMatchObject({ name: 'YIZHA', icon: null })
+
+      const taken = { name: 'комунальні', icon: null, color: 1 }
+      expect((await call('PATCH', `categories/${id}`, token, taken)).status).toBe(409)
+      for (const wrong of [{ name: ' ' }, { color: 19 }, { icon: 'rocket' }]) {
+        const body = { ...change, ...wrong }
+        expect((await call('PATCH', `categories/${id}`, token, body)).status).toBe(422)
+      }
+
+      const stranger = await account()
+      expect((await call('PATCH', `categories/${id}`, stranger, change)).status).toBe(404)
+      expect((await first()).name).toBe('YIZHA')
+    })
+
+    it('keeps the colour of a category, and gives a new one the least used', async () => {
+      const token = await account()
+      const list = async (): Promise<{ id: string; name: string; color: number }[]> =>
+        (await call('GET', 'categories', token)).body.data as never
+      const add = async (name: string): Promise<number> =>
+        ((await call('POST', 'categories', token, { name })).body as { color: number }).color
+
+      const starting = await list()
+      expect(starting.map(({ color }) => color)).toEqual(starting.map((_, place) => place + 1))
+      expect(await add('Vyhadana 18')).toBe(18)
+
+      const [first, second] = starting
+      await call('DELETE', `categories/${first.id}`, token)
+      expect((await list())[0]).toMatchObject({ id: second.id, color: second.color })
+      expect(await add('Vyhadana nova')).toBe(first.color)
+
+      const chosen = await call('POST', 'categories', token, { name: 'Obrana', color: 5 })
+      expect(chosen.body).toMatchObject({ color: 5 })
+      for (const color of [0, 19, 1.5, '5']) {
+        const refused = await call('POST', 'categories', token, { name: 'Zaiva', color })
+        expect(refused.status).toBe(422)
+      }
+    })
+
     it('adds a category, trimmed and at the end of the list (REQ-07)', async () => {
       const token = await account()
       const created = await call('POST', 'categories', token, { name: '  Vyhadana  ' })

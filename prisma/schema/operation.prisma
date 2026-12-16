@@ -17,6 +17,10 @@ model Operation {
   description  String
   bankCategory String
   categoryId   String?       @db.Uuid
+  // Money given back: an income that is taken off expenses, and may name a category
+  isRefund     Boolean       @default(false)
+  // First day of the month an income is counted in instead of the month of its date
+  incomeMonth  DateTime?     @db.Date
   // Recognises the operation in a later statement; written once, at import. Empty for a manual one
   sourceKey    String?
   // One per confirmed import. Empty for a manual operation
@@ -27,6 +31,7 @@ model Operation {
   category Category? @relation(fields: [categoryId], references: [id])
 
   @@index([userId, occurredAt])
+  @@index([userId, incomeMonth])
   @@index([userId, sourceKey])
   @@index([userId, importId])
   @@map("operations")

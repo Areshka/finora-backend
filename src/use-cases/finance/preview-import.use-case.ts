@@ -53,7 +53,7 @@ export class PreviewImportUseCase {
   async execute(userId: string, file: Buffer): Promise<ImportPreview> {
     const { operations, skippedForeignCurrency } = await this.parser.parse(file)
     const keys = operations.map(sourceKeyOf)
-    const categories = await this.categories.list(userId)
+    const categories = await this.categories.listWithKeys(userId)
     const saved = markSaved(keys, await countSaved(this.db, userId, keys))
 
     const remembered = await this.db.payeeCategory.findMany({
@@ -64,6 +64,8 @@ export class PreviewImportUseCase {
     })
     const byPayee = new Map(remembered.map((item) => [item.payee, item.categoryId]))
     const byName = new Map(categories.map((category) => [category.name, category.id]))
+    // A starting category is found by its key, whatever it is called now
+    const byKey = new Map(categories.map((category) => [category.key, category.id]))
     const types = operations.map(operationType)
     const matches = await this.findMatches(userId, operations, types, saved)
 
@@ -79,7 +81,7 @@ export class PreviewImportUseCase {
           categoryId:
             type === 'expense'
               ? (byPayee.get(payeeOf(operation.description)) ??
-                (mapped && byName.get(mapped)) ??
+                (mapped && (byKey.get(mapped) ?? byName.get(mapped))) ??
                 null)
               : null,
           imported: saved[index],
