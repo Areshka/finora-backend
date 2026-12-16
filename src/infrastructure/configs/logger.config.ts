@@ -44,6 +44,10 @@ export const loggerOptions: LoggerOptions = {
       'body.refreshToken',
       'body.token',
       'body.code',
+      'body.email',
+      'body.phoneNumber',
+      'body.firstName',
+      'body.lastName',
       'body.idToken',
       'body.ticket',
       // Amounts, descriptions and card numbers of a statement

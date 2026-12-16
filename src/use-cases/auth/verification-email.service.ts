@@ -35,7 +35,9 @@ export class VerificationEmailService {
       this.logger.error('Could not send the code email', {
         userId: user.id,
         purpose,
-        reason: error instanceof Error ? error.message : String(error),
+        // Not the message: an SMTP error quotes the address of the recipient
+        reason: error instanceof Error ? error.name : 'unknown',
+        code: (error as { code?: string } | null)?.code,
       })
       await this.emailCodes.release(user.id, purpose)
       return 'failed'
