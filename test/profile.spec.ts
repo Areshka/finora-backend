@@ -37,6 +37,7 @@ interface Profile {
   phoneNumber: string | null
   avatar: string | null
   hasPassword: boolean
+  createdWithGoogle: boolean
 }
 
 interface Result {
@@ -166,7 +167,15 @@ describe('Profile and account', () => {
         phoneNumber: null,
         avatar: null,
         hasPassword: true,
+        createdWithGoogle: false,
       })
+    })
+
+    it('says when the account was made with Google', async () => {
+      const { email, accessToken } = await confirmed('read-google')
+      await db.query('UPDATE users SET "createdWithGoogle" = true WHERE email = $1', [email])
+
+      expect((await me(accessToken)).body.data!.createdWithGoogle).toBe(true)
     })
 
     it('refuses a request without a token and an unconfirmed email', async () => {

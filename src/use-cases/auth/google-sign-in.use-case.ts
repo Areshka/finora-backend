@@ -20,11 +20,12 @@ export class GoogleSignInUseCase {
   ) {}
 
   async execute(idToken: string): Promise<GoogleSignInResult> {
-    const { email } = await this.identity.verify(idToken)
+    const identity = await this.identity.verify(idToken)
+    const { email } = identity
     const user = await this.db.user.findUnique({ where: { email } })
 
     if (user) return { tokens: await this.accounts.open(user) }
 
-    return { signUp: { ticket: await this.tickets.issue(email), email } }
+    return { signUp: { ticket: await this.tickets.issue(identity), email } }
   }
 }

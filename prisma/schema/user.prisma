@@ -13,6 +13,8 @@ model User {
   firstName          String?
   lastName           String?
   phoneNumber        String?
+  // Set only when the account is made by Google sign-up
+  createdWithGoogle  Boolean   @default(false)
   emailConfirmedAt   DateTime?
   termsAcceptedAt    DateTime
   createdAt          DateTime  @default(now())

@@ -113,6 +113,14 @@ describe('Google sign-in', () => {
     return body.signUp!.ticket
   }
 
+  const profile = async (accessToken: string): Promise<Record<string, unknown>> => {
+    const response = await fetch(`${app.url}/api/v1/users/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+
+    return ((await response.json()) as { data: Record<string, unknown> }).data
+  }
+
   const accounts = async (email: string): Promise<Record<string, unknown>[]> =>
     (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows
 
@@ -239,11 +247,73 @@ describe('Google sign-in', () => {
     expect(await accounts(email)).toHaveLength(1)
   })
 
+  it('marks the account as made with Google and keeps the names of the token', async () => {
+    const email = newEmail('google-named')
+    const { body } = (await post(app, 'google', {
+      idToken: idToken(email, { given_name: '  Олег ', family_name: 'Москаленко' }),
+    })) as GoogleResult
+    sent.push(body.signUp!.ticket)
+
+    const created = await acceptTerms(body.signUp!.ticket)
+
+    expect(created.status).toBe(201)
+    expect(await profile(created.body.accessToken!)).toMatchObject({
+      createdWithGoogle: true,
+      firstName: 'Олег',
+      lastName: 'Москаленко',
+      hasPassword: false,
+    })
+  })
+
+  it('leaves the names empty when Google gives none, and cuts long ones to 100', async () => {
+    const bare = newEmail('google-nameless')
+    const bareTicket = (await post(app, 'google', { idToken: idToken(bare) })) as GoogleResult
+    sent.push(bareTicket.body.signUp!.ticket)
+    const nameless = await acceptTerms(bareTicket.body.signUp!.ticket)
+    expect(await profile(nameless.body.accessToken!)).toMatchObject({
+      createdWithGoogle: true,
+      firstName: null,
+      lastName: null,
+    })
+
+    const long = newEmail('google-long')
+    const longTicket = (await post(app, 'google', {
+      idToken: idToken(long, { given_name: 'a'.repeat(300), family_name: '   ' }),
+    })) as GoogleResult
+    sent.push(longTicket.body.signUp!.ticket)
+    const created = await acceptTerms(longTicket.body.signUp!.ticket)
+    expect(await profile(created.body.accessToken!)).toMatchObject({
+      firstName: 'a'.repeat(100),
+      lastName: null,
+    })
+  })
+
+  it('never overwrites the names on a later sign-in, nor flags a password account', async () => {
+    const email = newEmail('google-kept')
+    const { body } = (await post(app, 'google', {
+      idToken: idToken(email, { given_name: 'First' }),
+    })) as GoogleResult
+    sent.push(body.signUp!.ticket)
+    await acceptTerms(body.signUp!.ticket)
+    await db.query('UPDATE users SET "firstName" = $1 WHERE email = $2', ['Chosen', email])
+
+    const again = await post(app, 'google', {
+      idToken: idToken(email, { given_name: 'Changed', family_name: 'Other' }),
+    })
+
+    expect(again.status).toBe(200)
+    expect(await accounts(email)).toMatchObject([{ firstName: 'Chosen', lastName: null }])
+
+    const password = await confirmed('google-password-account')
+    await withGoogle(password.email)
+    expect((await accounts(password.email))[0]).toMatchObject({ createdWithGoogle: false })
+  })
+
   it('refuses an unknown or expired ticket (REQ-25)', async () => {
     const email = newEmail('google-slow')
     const ticket = await ticketFor(email)
     for (const key of await redis.keys('google-sign-up:*')) {
-      if ((await redis.get(key)) === email) await redis.pexpire(key, 1)
+      if (((await redis.get(key)) ?? '').includes(email)) await redis.pexpire(key, 1)
     }
     await new Promise((resolve) => setTimeout(resolve, 50))
 
