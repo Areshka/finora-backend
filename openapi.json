@@ -1048,6 +1048,101 @@
       }
     },
     "/api/v1/categories/{id}": {
+      "patch": {
+        "operationId": "CategoryController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      },
       "delete": {
         "operationId": "CategoryController_remove",
         "parameters": [
@@ -1434,7 +1529,7 @@
             "in": "query",
             "description": "Calendar month, `YYYY-MM`",
             "schema": {
-              "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+              "pattern": "^((19|20)\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "type": "string"
             }
           },
@@ -1448,6 +1543,48 @@
               "maximum": 1000000,
               "default": 1,
               "type": "integer"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Only this category",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountFrom",
+            "required": false,
+            "in": "query",
+            "description": "Least amount without its sign, included",
+            "schema": {
+              "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountTo",
+            "required": false,
+            "in": "query",
+            "description": "Greatest amount without its sign, included",
+            "schema": {
+              "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A part of the description, in any case",
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$",
+              "type": "string"
             }
           }
         ],
@@ -1719,6 +1856,73 @@
         ],
         "tags": [
           "Operations"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_read",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Calendar month, `YYYY-MM`",
+            "schema": {
+              "pattern": "^((19|20)\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Dashboard"
         ]
       }
     }
@@ -2316,12 +2520,19 @@
                     }
                   ],
                   "description": "A key of the icon set; null means the icon follows the name"
+                },
+                "color": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 18,
+                  "description": "A number in the palette of the web app"
                 }
               },
               "required": [
                 "id",
                 "name",
-                "icon"
+                "icon",
+                "color"
               ]
             }
           }
@@ -2394,6 +2605,12 @@
               "users",
               "heart"
             ]
+          },
+          "color": {
+            "description": "A number in the palette; left out, the least used one",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18
           }
         },
         "required": [
@@ -2472,12 +2689,104 @@
               }
             ],
             "description": "A key of the icon set; null means the icon follows the name"
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18,
+            "description": "A number in the palette of the web app"
           }
         },
         "required": [
           "id",
           "name",
-          "icon"
+          "icon",
+          "color"
+        ]
+      },
+      "UpdateCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Unique in the account, any case"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shopping-cart",
+                  "zap",
+                  "wifi",
+                  "car",
+                  "baby",
+                  "building",
+                  "repeat",
+                  "credit-card",
+                  "heart-pulse",
+                  "shirt",
+                  "clapperboard",
+                  "scissors",
+                  "home",
+                  "gift",
+                  "piggy-bank",
+                  "triangle-alert",
+                  "paw-print",
+                  "graduation-cap",
+                  "tag",
+                  "utensils",
+                  "coffee",
+                  "bus",
+                  "plane",
+                  "fuel",
+                  "smartphone",
+                  "briefcase",
+                  "wallet",
+                  "dumbbell",
+                  "book-open",
+                  "gamepad",
+                  "music",
+                  "pill",
+                  "stethoscope",
+                  "shopping-bag",
+                  "wrench",
+                  "sparkles",
+                  "landmark",
+                  "banknote",
+                  "receipt",
+                  "tv",
+                  "bike",
+                  "tree-palm",
+                  "dog",
+                  "wine",
+                  "lightbulb",
+                  "droplets",
+                  "flame",
+                  "ticket",
+                  "users",
+                  "heart"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the icon follows the name"
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18,
+            "description": "A number in the palette of the web app"
+          }
+        },
+        "required": [
+          "name",
+          "icon",
+          "color"
         ]
       },
       "ImportPreviewResponse": {
@@ -2786,6 +3095,17 @@
                     "string",
                     "null"
                   ]
+                },
+                "isRefund": {
+                  "type": "boolean",
+                  "description": "Money given back: taken off expenses, not an income"
+                },
+                "incomeMonth": {
+                  "description": "`YYYY-MM` an income is counted in; null is the month of its date",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -2796,7 +3116,9 @@
                 "amount",
                 "id",
                 "type",
-                "categoryId"
+                "categoryId",
+                "isRefund",
+                "incomeMonth"
               ]
             },
             "description": "One page, newest first"
@@ -2815,7 +3137,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Operations in the whole month"
+            "description": "Operations of the month that fit the filters"
           },
           "totals": {
             "type": "object",
@@ -2831,7 +3153,7 @@
               "income",
               "expenses"
             ],
-            "description": "Over the whole month, without a sign; transfers are in neither"
+            "description": "Over the whole month, whatever the filters; refunds are taken off expenses, which can be below zero; transfers are in neither"
           }
         },
         "required": [
@@ -2856,7 +3178,7 @@
             "description": "Above zero, up to two decimals, in hryvnias; the sign comes from the type"
           },
           "categoryId": {
-            "description": "Required for an expense; an income and a transfer have none",
+            "description": "Required for an expense, optional for a refund; anything else has none",
             "anyOf": [
               {
                 "type": "string",
@@ -2873,6 +3195,22 @@
             "type": "string",
             "maxLength": 500,
             "pattern": "^[^\\0]*$"
+          },
+          "isRefund": {
+            "description": "An income that is money given back",
+            "type": "boolean"
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` from 2000 to 2100, for an income that is not a refund",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -2892,6 +3230,13 @@
         "type": "object",
         "properties": {
           "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` an income is counted in; null is the month of its date",
             "type": [
               "string",
               "null"
@@ -2938,17 +3283,23 @@
               "income",
               "transfer"
             ]
+          },
+          "isRefund": {
+            "type": "boolean",
+            "description": "Money given back: taken off expenses, not an income"
           }
         },
         "required": [
           "categoryId",
+          "incomeMonth",
           "occurredAt",
           "cardLast4",
           "description",
           "bankCategory",
           "amount",
           "id",
-          "type"
+          "type",
+          "isRefund"
         ]
       },
       "UpdateOperationRequest": {
@@ -2965,7 +3316,7 @@
             "description": "Above zero, up to two decimals, in hryvnias; the sign comes from the type"
           },
           "categoryId": {
-            "description": "Required for an expense; an income and a transfer have none",
+            "description": "Required for an expense, optional for a refund; anything else has none",
             "anyOf": [
               {
                 "type": "string",
@@ -2978,10 +3329,26 @@
             ]
           },
           "description": {
-            "description": "Up to 500 characters",
+            "description": "Up to 500 characters; only one left unchanged from a statement may be longer, up to 5000",
             "type": "string",
-            "maxLength": 500,
+            "maxLength": 5000,
             "pattern": "^[^\\0]*$"
+          },
+          "isRefund": {
+            "description": "An income that is money given back; left out, the saved mark stays",
+            "type": "boolean"
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` for an income that is not a refund; left out, the saved month stays",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -2997,6 +3364,96 @@
           "date",
           "amount",
           "type"
+        ]
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "description": "Null unless the month is the current one in Kyiv",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operationCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Operations of the month, transfers too"
+          },
+          "income": {
+            "type": "string"
+          },
+          "expenses": {
+            "type": "string",
+            "description": "Less refunds; can be below zero"
+          },
+          "balance": {
+            "type": "string",
+            "description": "Income less expenses"
+          },
+          "incomeUsedPercent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without an income"
+          },
+          "previous": {
+            "type": "object",
+            "properties": {
+              "expenses": {
+                "type": "string"
+              },
+              "difference": {
+                "type": "string",
+                "description": "This month's expenses less the previous month's"
+              }
+            },
+            "required": [
+              "expenses",
+              "difference"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "amount": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categoryId",
+                "amount"
+              ]
+            },
+            "description": "Expenses less refunds, largest first; a null id holds refunds with no category"
+          }
+        },
+        "required": [
+          "dailyLimit",
+          "operationCount",
+          "income",
+          "expenses",
+          "balance",
+          "incomeUsedPercent",
+          "previous",
+          "categories"
         ]
       }
     }

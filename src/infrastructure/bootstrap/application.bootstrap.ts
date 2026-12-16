@@ -33,8 +33,14 @@ export class ApplicationBootstrap {
           enabled: env.NODE_ENV === 'production',
           debug: env.NODE_ENV !== 'production',
           tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
-          // Request bodies carry passwords and codes; this covers traces as well as errors
-          dataCollection: { httpBodies: [] },
+          // Request bodies carry passwords and codes; queries and what is bound to database
+          // statements carry amounts and descriptions. This covers traces as well as errors
+          dataCollection: {
+            httpBodies: [],
+            urlQueryParams: false,
+            databaseQueryData: false,
+            stackFrameVariables: false,
+          },
           profileSessionSampleRate: env.SENTRY_PROFILES_SAMPLE_RATE,
           integrations: [nodeProfilingIntegration()],
 

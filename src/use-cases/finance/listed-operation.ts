@@ -6,6 +6,9 @@ export interface ListedOperation extends StatementOperation {
   id: string
   type: OperationTypeName
   categoryId: string | null
+  isRefund: boolean
+  /** `YYYY-MM` an income was moved to; null is the month of its date. */
+  incomeMonth: string | null
 }
 
 export const toListedOperation = (operation: Operation): ListedOperation => ({
@@ -17,4 +20,6 @@ export const toListedOperation = (operation: Operation): ListedOperation => ({
   bankCategory: operation.bankCategory,
   amount: operation.amount.toFixed(2),
   categoryId: operation.categoryId,
+  isRefund: operation.isRefund,
+  incomeMonth: operation.incomeMonth?.toISOString().slice(0, 7) ?? null,
 })

@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -31,6 +32,7 @@ import {
   CategoryResponse,
   CreateCategoryRequest,
   DeleteCategoryQuery,
+  UpdateCategoryRequest,
 } from '@presentation/dto/category.dto'
 import { ErrorResponse } from '@presentation/dto/common.dto'
 
@@ -65,7 +67,19 @@ export class CategoryController {
     @CurrentUser() user: AccessTokenPayload,
     @Body() body: CreateCategoryRequest,
   ): Promise<CategoryResponse> {
-    return this.categories.create(user.id, body.name, body.icon)
+    return this.categories.create(user.id, body.name, body.icon, body.color)
+  }
+
+  @Patch(':id')
+  @ApiOkResponse({ type: CategoryResponse })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({ type: ErrorResponse, description: 'The name is taken' })
+  update(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param() { id }: CategoryIdParam,
+    @Body() body: UpdateCategoryRequest,
+  ): Promise<CategoryResponse> {
+    return this.categories.update(user.id, id, body)
   }
 
   @Delete(':id')

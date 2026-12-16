@@ -7,6 +7,10 @@ model Category {
   position Int
   // A key of the fixed icon set; empty means the icon follows the name
   icon     String?
+  // A number in the palette of the web app, 1 to 18
+  color    Int     @default(1)
+  // Set on the starting categories only; a rename keeps it
+  key      String?
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   operations      Operation[]

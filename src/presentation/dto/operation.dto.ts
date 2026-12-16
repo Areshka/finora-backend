@@ -8,21 +8,49 @@ export const OperationSchema = StatementOperationSchema.extend({
   id: z.string(),
   type: z.enum(OPERATION_TYPES),
   categoryId: z.string().nullable(),
+  isRefund: z.boolean().describe('Money given back: taken off expenses, not an income'),
+  incomeMonth: z
+    .string()
+    .nullable()
+    .describe('`YYYY-MM` an income is counted in; null is the month of its date'),
 })
 
 export class OperationResponse extends createZodDto(OperationSchema) {}
 
 // The generated schema reads a nullable string as an array of strings
 ApiProperty({ type: String, nullable: true })(OperationResponse.prototype, 'categoryId')
+ApiProperty({ type: String, nullable: true })(OperationResponse.prototype, 'incomeMonth')
+
+export const MonthSchema = z
+  .string()
+  .regex(/^((19|20)\d{2}|2100)-(0[1-9]|1[0-2])$/)
+  .describe('Calendar month, `YYYY-MM`')
+
+const amountBound = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/)
+  .optional()
 
 export class OperationMonthQuery extends createZodDto(
-  z.object({
-    month: z
-      .string()
-      .regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/)
-      .describe('Calendar month, `YYYY-MM`'),
-    page: z.coerce.number().int().min(1).max(1_000_000).default(1).describe('Page, from 1'),
-  }),
+  z
+    .object({
+      month: MonthSchema,
+      page: z.coerce.number().int().min(1).max(1_000_000).default(1).describe('Page, from 1'),
+      categoryId: z.uuid().optional().describe('Only this category'),
+      amountFrom: amountBound.describe('Least amount without its sign, included'),
+      amountTo: amountBound.describe('Greatest amount without its sign, included'),
+      search: z
+        .string()
+        .max(100)
+        .regex(/^[^\0]*$/)
+        .optional()
+        .describe('A part of the description, in any case'),
+    })
+    .refine(
+      ({ amountFrom, amountTo }) =>
+        !amountFrom || !amountTo || Number(amountFrom) <= Number(amountTo),
+      { path: ['amountTo'], message: 'Must not be below the least amount' },
+    ),
 ) {}
 
 export class OperationMonthResponse extends createZodDto(
@@ -30,10 +58,13 @@ export class OperationMonthResponse extends createZodDto(
     data: z.array(OperationSchema).describe('One page, newest first'),
     page: z.number().int().min(1),
     pageSize: z.number().int().min(1),
-    total: z.number().int().min(0).describe('Operations in the whole month'),
+    total: z.number().int().min(0).describe('Operations of the month that fit the filters'),
     totals: z
       .object({ income: z.string(), expenses: z.string() })
-      .describe('Over the whole month, without a sign; transfers are in neither'),
+      .describe(
+        'Over the whole month, whatever the filters; refunds are taken off expenses, which can ' +
+          'be below zero; transfers are in neither',
+      ),
   }),
 ) {}
 
@@ -58,13 +89,19 @@ const ManualOperationFields = {
   categoryId: z
     .uuid()
     .nullish()
-    .describe('Required for an expense; an income and a transfer have none'),
+    .describe('Required for an expense, optional for a refund; anything else has none'),
   description: z
     .string()
     .max(500)
     .regex(/^[^\0]*$/)
     .optional()
     .describe('Up to 500 characters'),
+  isRefund: z.boolean().optional().describe('An income that is money given back'),
+  incomeMonth: z
+    .string()
+    .regex(/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/)
+    .nullish()
+    .describe('`YYYY-MM` from 2000 to 2100, for an income that is not a refund'),
 }
 
 export class CreateOperationRequest extends createZodDto(
@@ -74,6 +111,20 @@ export class CreateOperationRequest extends createZodDto(
 export class UpdateOperationRequest extends createZodDto(
   z.object({
     ...ManualOperationFields,
+    isRefund: ManualOperationFields.isRefund.describe(
+      'An income that is money given back; left out, the saved mark stays',
+    ),
+    incomeMonth: ManualOperationFields.incomeMonth.describe(
+      '`YYYY-MM` for an income that is not a refund; left out, the saved month stays',
+    ),
+    description: z
+      .string()
+      .max(5000)
+      .regex(/^[^\0]*$/)
+      .optional()
+      .describe(
+        'Up to 500 characters; only one left unchanged from a statement may be longer, up to 5000',
+      ),
     type: z
       .enum(OPERATION_TYPES)
       .describe('A transfer stays `transfer`; any other can be `expense` or `income`'),

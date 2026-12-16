@@ -9,6 +9,7 @@ import { SecurityModule } from '@infrastructure/security/security.module'
 
 import { AuthController } from '@presentation/controllers/auth.controller'
 import { CategoryController } from '@presentation/controllers/category.controller'
+import { DashboardController } from '@presentation/controllers/dashboard.controller'
 import { HealthCheckController } from '@presentation/controllers/health-check.controller'
 import { ImportController } from '@presentation/controllers/import.controller'
 import { OperationController } from '@presentation/controllers/operation.controller'
@@ -40,6 +41,7 @@ import { ZodValidationPipe } from '@common/pipe/zod-validation.pipe'
     CategoryController,
     ImportController,
     OperationController,
+    DashboardController,
   ],
   providers: [
     {

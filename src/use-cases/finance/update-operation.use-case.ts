@@ -1,16 +1,47 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 
-import { OperationType } from '~/generated/prisma/client'
+import { type Operation, OperationType } from '~/generated/prisma/client'
 
 import { PrismaService } from '@infrastructure/database/prisma.service'
 
 import { type ListedOperation, toListedOperation } from './listed-operation'
 import { lockAccount } from './lock-account'
-import { type OperationInput, checkOwnCategory, fieldError, signed } from './manual-operation'
+import {
+  MANUAL_DESCRIPTION_LENGTH,
+  type OperationInput,
+  checkOwnCategory,
+  classify,
+  fieldError,
+  signed,
+} from './manual-operation'
+
+/**
+ * A form that does not know of refunds or of moved incomes sends neither field, and must not
+ * erase them: what was not sent stays as saved, as far as the new values still allow it. An
+ * explicit `false` or `null` removes it.
+ */
+const keepUnsent = (input: OperationInput, current: Operation): OperationInput => {
+  const incoming = input.type === 'income'
+  const isRefund = input.isRefund ?? (incoming && current.isRefund)
+  const month = current.incomeMonth?.toISOString().slice(0, 7)
+
+  return {
+    ...input,
+    isRefund,
+    incomeMonth:
+      input.incomeMonth === undefined && incoming && !isRefund ? month : input.incomeMonth,
+    // The category of a refund goes with its mark
+    categoryId:
+      input.isRefund === undefined && isRefund
+        ? (input.categoryId ?? current.categoryId)
+        : input.categoryId,
+  }
+}
 
 /**
  * Replaces the values of an operation. A transfer stays a transfer, with no category; the time
- * of day of an imported operation is kept, and its key never changes.
+ * of day of an imported operation is kept, and its key never changes. A description longer than
+ * a person may type is accepted only as the statement left it.
  */
 @Injectable()
 export class UpdateOperationUseCase {
@@ -33,11 +64,13 @@ export class UpdateOperationUseCase {
         throw fieldError('type', 'The type of this operation cannot be changed')
       }
 
-      if (input.type === 'expense' && !input.categoryId) {
-        throw fieldError('categoryId', 'Choose a category')
+      const description = input.description ?? ''
+
+      if (description.length > MANUAL_DESCRIPTION_LENGTH && description !== current.description) {
+        throw fieldError('description', `Use ${MANUAL_DESCRIPTION_LENGTH} characters or fewer`)
       }
 
-      const categoryId = input.type === 'expense' ? input.categoryId! : null
+      const { categoryId, isRefund, incomeMonth } = classify(keepUnsent(input, current))
 
       if (categoryId) {
         await checkOwnCategory(tx, userId, categoryId)
@@ -61,8 +94,10 @@ export class UpdateOperationUseCase {
               : OperationType.INCOME,
           amount,
           occurredAt: new Date(`${input.date}${time}Z`),
-          description: input.description ?? '',
+          description,
           categoryId,
+          isRefund,
+          incomeMonth,
         },
       })
 

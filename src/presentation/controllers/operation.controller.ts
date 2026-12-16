@@ -67,7 +67,9 @@ export class OperationController {
     @CurrentUser() user: AccessTokenPayload,
     @Query() query: OperationMonthQuery,
   ): Promise<OperationMonthResponse> {
-    return this.listOperations.execute(user.id, query.month, query.page)
+    const { month, page, ...filters } = query
+
+    return this.listOperations.execute(user.id, month, page, filters)
   }
 
   @Post()
