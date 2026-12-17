@@ -108,7 +108,11 @@ export class ConfirmImportUseCase {
 
     // The statement does not add these rows again: the manual operation stands for them
     await tx.ignoredSourceKey.createMany({
-      data: [...sameRows].map((row) => ({ userId, sourceKey: keys[row] })),
+      data: [...sameRows].map((row) => ({
+        userId,
+        sourceKey: keys[row],
+        manualOperationId: operations[row].sameAsOperationId,
+      })),
     })
 
     await tx.operation.createMany({
