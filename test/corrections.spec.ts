@@ -737,6 +737,41 @@ describe('Corrections of operations and categories', () => {
       expect(payees.rows.map((row) => row.payee)).not.toContain('vyhadanyi market')
     })
 
+    it('offers the row again once the manual operation it was the same as is deleted (REQ-18)', async () => {
+      const token = await account()
+      const all = await categories(token)
+      const food = all.get('Продукти')!
+      const fallback = all.get('Накопичення')!
+      const manual = (await add(token, expense(food))).body
+      await send(token, await preview(token, [SHOP]), fallback, { 0: manual.id! })
+
+      expect((await call('DELETE', `operations/${manual.id}`, token)).status).toBe(204)
+
+      const rows = await preview(token, [SHOP])
+      expect([rows[0].imported, rows[0].possibleMatch]).toEqual([false, null])
+      expect((await send(token, rows, fallback)).body).toEqual({ saved: 1, alreadyImported: 0 })
+      expect((await month(token)).body.total).toBe(1)
+    })
+
+    it('keeps the row skipped when that manual operation is only changed (REQ-18)', async () => {
+      const token = await account()
+      const all = await categories(token)
+      const food = all.get('Продукти')!
+      const manual = (await add(token, expense(food))).body
+      const sent = await send(token, await preview(token, [SHOP]), food, { 0: manual.id! })
+      expect(sent.body).toEqual({ saved: 0, alreadyImported: 0 })
+
+      const changed = await call('PUT', `operations/${manual.id}`, token, {
+        date: '2026-12-20',
+        type: 'expense',
+        amount: '1.00',
+        categoryId: food,
+      })
+      expect(changed.status).toBe(200)
+
+      expect((await preview(token, [SHOP]))[0].imported).toBe(true)
+    })
+
     it('saves both when the person says they differ (REQ-18)', async () => {
       const token = await account()
       const all = await categories(token)
