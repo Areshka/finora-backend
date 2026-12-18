@@ -22,6 +22,9 @@ RUN pnpm install
 
 FROM base AS builder
 ENV NODE_ENV=production
+# prisma.config.ts needs DATABASE_URL to load, though generate never connects.
+# A placeholder keeps the build independent of any real database; this stage is not shipped.
+ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 USER nodejs:node
 COPY --chown=nodejs:node . .
 COPY --chown=nodejs:node --from=deps /app/package.json package.json
