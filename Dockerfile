@@ -35,6 +35,7 @@ FROM base AS runner
 ENV NODE_ENV=production
 COPY --chown=nodejs:node --from=builder /app/dist/ ./dist/
 COPY --chown=nodejs:node --from=builder /app/prisma ./prisma
+COPY --chown=nodejs:node --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --chown=nodejs:node --from=builder /app/package.json ./package.json
 COPY --chown=nodejs:node --from=builder /app/node_modules/ ./node_modules/
 USER nodejs:node
