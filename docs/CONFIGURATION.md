@@ -44,6 +44,13 @@ Locally `pnpm docker:deps` starts Mailpit, which keeps every email: http://local
 
 Some hosts close outgoing SMTP (Railway Hobby). There set `MAIL_PROVIDER=brevo` and `BREVO_API_KEY`: the codes go to Brevo over HTTPS, from the address of `MAIL_FROM`, which must be a sender confirmed in Brevo. A failed request is logged with its status or network code only, never the key, the recipient or the response body.
 
+If every send fails with `401` in the logs, check the key in Brevo (the log keeps no reason):
+
+- It must be an API key (`xkeysib-…`) from "SMTP & API", not an SMTP key (`xsmtpsib-…`) and not an MCP token.
+- Its permissions all start as "None"; set "Transactional email" to "All". Do not test such a key against `/v3/account`, which needs other permissions.
+- "Security → Authorized IPs" must not block API keys: the addresses of the host change.
+- `MAIL_FROM` must be a sender confirmed in Brevo; without a domain of its own, emails from a free mailbox may land in spam.
+
 ## Google sign-in
 
 In Google Cloud Console, under Google Auth Platform, create an OAuth client of type "Web application". Its authorized redirect URI is the web app address plus `/api/auth/callback/google`, for example `http://localhost:3001/api/auth/callback/google`. The web app runs the flow and needs the client ID and secret; the API only checks the ID token and needs the client ID.
