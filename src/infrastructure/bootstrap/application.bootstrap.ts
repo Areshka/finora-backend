@@ -8,6 +8,7 @@ import { cleanupOpenApiDoc } from 'nestjs-zod'
 
 import { AppModule } from '~/app.module'
 
+import { bodyParseErrorMiddleware } from '@infrastructure/common/middlewares/body-parse-error'
 import { rateLimiterMiddleware } from '@infrastructure/common/middlewares/rate-limiter'
 import { apiReferenceConfig } from '@infrastructure/configs/api-reference.config'
 import { config } from '@infrastructure/configs/app.config'
@@ -32,6 +33,14 @@ export class ApplicationBootstrap {
           enabled: env.NODE_ENV === 'production',
           debug: env.NODE_ENV !== 'production',
           tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
+          // Request bodies carry passwords and codes; queries and what is bound to database
+          // statements carry amounts and descriptions. This covers traces as well as errors
+          dataCollection: {
+            httpBodies: [],
+            urlQueryParams: false,
+            databaseQueryData: false,
+            stackFrameVariables: false,
+          },
           profileSessionSampleRate: env.SENTRY_PROFILES_SAMPLE_RATE,
           integrations: [nodeProfilingIntegration()],
 
@@ -69,6 +78,8 @@ export class ApplicationBootstrap {
               delete event.request.headers['authorization']
               delete event.request.headers['cookie']
             }
+            // Request bodies carry passwords and codes
+            delete event.request?.data
 
             if (event.tags?.status_code) {
               const statusCode = Number(event.tags.status_code)
@@ -143,6 +154,7 @@ export class ApplicationBootstrap {
 
   private setupMiddlewares(): void {
     this.app.useBodyParser('json', { limit: '10mb' })
+    this.app.use(bodyParseErrorMiddleware)
     this.app.use(rateLimiterMiddleware)
   }
 

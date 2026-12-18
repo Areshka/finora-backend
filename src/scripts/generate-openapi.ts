@@ -11,6 +11,7 @@ async function generate(): Promise<void> {
   // The env schema requires these, although nothing connects to them here
   process.env.DATABASE_URL ??= 'postgresql://localhost:5432/finora'
   process.env.REDIS_URL ??= 'redis://localhost:6379/0'
+  process.env.AUTH_SECRET ??= 'placeholder-used-only-to-generate-the-contract'
 
   const { NestFactory } = await import('@nestjs/core')
   const { SwaggerModule } = await import('@nestjs/swagger')

@@ -1,0 +1,20 @@
+enum EmailCodePurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RECOVERY
+}
+
+// At most one code per user and purpose: a new one replaces the previous one
+model EmailCode {
+  id       String           @id @default(uuid()) @db.Uuid
+  userId   String           @db.Uuid
+  purpose  EmailCodePurpose
+  // HMAC of the code, keyed by AUTH_SECRET
+  codeHash String
+  attempts Int              @default(0)
+  sentAt   DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
+  @@map("email_codes")
+}

@@ -1,6 +1,6 @@
 # Configuration
 
-Environment is parsed once in `src/infrastructure/configs/env.config.ts` with Zod. `DATABASE_URL` and `REDIS_URL` have no default: a missing value throws at startup, before Nest boots. Other keys fall back to the defaults below.
+Environment is parsed once in `src/infrastructure/configs/env.config.ts` with Zod. `DATABASE_URL`, `REDIS_URL` and `AUTH_SECRET` have no default: a missing value throws at startup, before Nest boots. Other keys fall back to the defaults below.
 
 Copy `.env.example` to `.env`. Do not commit `.env`.
 
@@ -19,6 +19,14 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `CORS_ORIGIN` | `http://localhost:3001` | Allowed browser origins |
 | `DATABASE_URL` | required | Prisma adapter |
 | `REDIS_URL` | required | `ioredis` |
+| `AUTH_SECRET` | required, 32+ characters | Signs access tokens, keys the hashes of emailed codes |
+| `SMTP_HOST` | `localhost` | Mail server |
+| `SMTP_PORT` | `1025` | Mail server port |
+| `SMTP_SECURE` | `false` | `true` for TLS from the start (port 465); otherwise STARTTLS is used when offered |
+| `SMTP_USER`, `SMTP_PASSWORD` | unset | Mail account; without a user no authentication is sent |
+| `MAIL_FROM` | `Finora <no-reply@finora.local>` | Sender of every email |
+| `GOOGLE_CLIENT_ID` | unset | OAuth client that Google ID tokens must be issued for; without it Google sign-in answers `503` |
+| `GOOGLE_ISSUER` | `https://accounts.google.com` | Only a `localhost` address may replace it, for tests |
 | `DISABLE_RATE_LIMITING` | unset | `true` skips the rate limiter |
 | `PERFORMANCE_TESTING` | unset | `true` skips the rate limiter |
 | `SENTRY_DSN` | unset | Sentry, production only |
@@ -26,6 +34,14 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `SENTRY_PROFILES_SAMPLE_RATE` | `0.005` in production, else `0` | Profiling sample rate |
 
 `.env.example` also sets `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. Those are for Docker Compose, not for the Nest process. Compose interpolates them into the Postgres container; the app reads only `DATABASE_URL`.
+
+## Email
+
+Locally `pnpm docker:deps` starts Mailpit, which keeps every email: http://localhost:8025. In a deployment point the `SMTP_*` variables at a real server, for example a Gmail mailbox with an app password (`smtp.gmail.com`, port 465, `SMTP_SECURE=true`).
+
+## Google sign-in
+
+In Google Cloud Console, under Google Auth Platform, create an OAuth client of type "Web application". Its authorized redirect URI is the web app address plus `/api/auth/callback/google`, for example `http://localhost:3001/api/auth/callback/google`. The web app runs the flow and needs the client ID and secret; the API only checks the ID token and needs the client ID.
 
 ## CORS
 
@@ -51,6 +67,6 @@ If `REDIS_URL` were empty the config would fall back to `redis://:your_strong_pa
 
 ## OpenAPI
 
-`swagger.config.ts` builds an OpenAPI 3 document titled `Finora API` with a bearer (JWT) security scheme. The scheme documents the API; it does not protect routes, and there is no auth guard yet. `/reference` checks `API_ADMIN_USER` and `API_ADMIN_PASSWORD`.
+`swagger.config.ts` builds an OpenAPI 3 document titled `Finora API` with a bearer (JWT) security scheme. The scheme documents the API; a route is protected only where it uses `AccessTokenGuard`. `/reference` checks `API_ADMIN_USER` and `API_ADMIN_PASSWORD`.
 
 `api-reference.config.ts` sets the Scalar UI: `bluePlanet` theme, dark mode, classic layout, download button hidden.

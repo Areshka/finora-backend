@@ -76,7 +76,7 @@ Standard `RateLimit-*` headers are enabled. See [Local development](DEVELOPMENT.
 - Otherwise generates 16 random bytes as hex.
 - Stores it in `AsyncLocalStorage` and echoes it on the response as `X-Request-Id`.
 
-Every log line emitted through `LoggerService` or the Pino wrapper during that request includes `traceId`. The interceptor logs request start and finish at `debug`, including method, URL, body, client IP, user agent, duration, and status. Passwords, tokens, and `authorization` are removed by the Pino redact list.
+Every log line emitted through `LoggerService` or the Pino wrapper during that request includes `traceId`. The interceptor logs request start and finish at `debug`, including method, URL, body, client IP, user agent, duration, and status. Passwords, tokens, and `authorization` are removed by the Pino redact list. A controller that receives financial data carries `@SensitiveData()`: its request bodies are not logged, and a failure is logged without the error message, which could quote the data. `body.operations` is on the redact list too.
 
 Client IP is taken from `X-Forwarded-For` (first hop), then `X-Real-IP`, `X-Client-IP`, `CF-Connecting-IP`, then the socket address.
 

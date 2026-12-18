@@ -67,7 +67,17 @@
     "/api/v1/auth/sign-in": {
       "post": {
         "operationId": "AuthController_signIn",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -108,6 +118,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -118,7 +138,17 @@
     "/api/v1/auth/sign-up": {
       "post": {
         "operationId": "AuthController_signUp",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -140,7 +170,129 @@
               }
             }
           },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google": {
+      "post": {
+        "operationId": "AuthController_google",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSignInResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/sign-up": {
+      "post": {
+        "operationId": "AuthController_googleSignUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "",
             "content": {
               "application/json": {
@@ -215,7 +367,17 @@
     "/api/v1/auth/resend-verification-code": {
       "post": {
         "operationId": "AuthController_resendVerificationCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
@@ -239,6 +401,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -254,7 +436,17 @@
     "/api/v1/auth/forgot-password": {
       "post": {
         "operationId": "AuthController_forgotPassword",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language of the email: `en`, otherwise Ukrainian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -341,15 +533,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokensResponse"
-                }
-              }
-            }
+          "204": {
+            "description": ""
           },
           "422": {
             "description": "",
@@ -418,6 +603,40 @@
         ]
       }
     },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "operationId": "AuthController_signOut",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "operationId": "UserController_getProfile",
@@ -434,6 +653,16 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -487,6 +716,16 @@
               }
             }
           },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "",
             "content": {
@@ -510,6 +749,16 @@
       "delete": {
         "operationId": "UserController_deleteAccount",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -523,6 +772,46 @@
           },
           "401": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account changed meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong or missing current password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong passwords",
             "content": {
               "application/json": {
                 "schema": {
@@ -577,6 +866,92 @@
               }
             }
           },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The password changed meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong or missing current password, or a new one equal to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Five wrong passwords in a row; sign-in is paused too",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Current user"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CategoryController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "",
             "content": {
@@ -594,7 +969,981 @@
           }
         ],
         "tags": [
-          "Current user"
+          "Categories"
+        ]
+      },
+      "post": {
+        "operationId": "CategoryController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "patch": {
+        "operationId": "CategoryController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoryController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "moveTo",
+            "required": false,
+            "in": "query",
+            "description": "Another category of the account that takes the operations; needed if it has any",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It holds operations and no `moveTo` is given, or it changed meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/v1/imports/preview": {
+      "post": {
+        "operationId": "ImportController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PrivatBank `.xlsx`, up to 5 MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports": {
+      "get": {
+        "operationId": "ImportController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      },
+      "post": {
+        "operationId": "ImportController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResultResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A row is not the same as its operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "delete": {
+        "operationId": "ImportController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or already cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/operations": {
+      "get": {
+        "operationId": "OperationController_list",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Calendar month, `YYYY-MM`",
+            "schema": {
+              "pattern": "^((19|20)\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page, from 1",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Only this category",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountFrom",
+            "required": false,
+            "in": "query",
+            "description": "Least amount without its sign, included",
+            "schema": {
+              "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountTo",
+            "required": false,
+            "in": "query",
+            "description": "Greatest amount without its sign, included",
+            "schema": {
+              "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A part of the description, in any case",
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[^\\0]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationMonthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Operations"
+        ]
+      },
+      "post": {
+        "operationId": "OperationController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOperationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/operations/{id}": {
+      "put": {
+        "operationId": "OperationController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOperationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Operations"
+        ]
+      },
+      "delete": {
+        "operationId": "OperationController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_read",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Calendar month, `YYYY-MM`",
+            "schema": {
+              "pattern": "^((19|20)\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/stats/public": {
+      "get": {
+        "operationId": "StatsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStatsResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Stats"
         ]
       }
     }
@@ -736,13 +2085,83 @@
           },
           "confirmPassword": {
             "type": "string"
+          },
+          "terms": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
           "email",
-          "phoneNumber",
           "password",
-          "confirmPassword"
+          "confirmPassword",
+          "terms"
+        ]
+      },
+      "GoogleSignInRequest": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "idToken"
+        ]
+      },
+      "GoogleSignInResponse": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "description": "A session of the account with this email",
+            "type": "object",
+            "properties": {
+              "accessToken": {
+                "type": "string"
+              },
+              "refreshToken": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accessToken",
+              "refreshToken"
+            ]
+          },
+          "signUp": {
+            "description": "Instead of `tokens` for a new person, who has to accept the terms",
+            "type": "object",
+            "properties": {
+              "ticket": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ticket",
+              "email"
+            ]
+          }
+        }
+      },
+      "GoogleSignUpRequest": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "minLength": 1
+          },
+          "terms": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ticket",
+          "terms"
         ]
       },
       "VerifyEmailRequest": {
@@ -852,6 +2271,18 @@
           "refreshToken"
         ]
       },
+      "SignOutRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
       "UserResponse": {
         "type": "object",
         "properties": {
@@ -884,13 +2315,24 @@
                 ]
               },
               "phoneNumber": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "avatar": {
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "hasPassword": {
+                "type": "boolean",
+                "description": "False for an account made with Google that has not set a password yet"
+              },
+              "createdWithGoogle": {
+                "type": "boolean",
+                "description": "True when the account was made by signing up with Google; false for older and password accounts"
               },
               "createdAt": {
                 "type": "string"
@@ -907,6 +2349,8 @@
               "lastName",
               "phoneNumber",
               "avatar",
+              "hasPassword",
+              "createdWithGoogle",
               "createdAt",
               "updatedAt"
             ]
@@ -942,28 +2386,33 @@
             ]
           },
           "phoneNumber": {
-            "type": "string",
-            "pattern": "^\\+[1-9]\\d{1,14}$"
-          },
-          "avatar": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 2048
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\+[1-9]\\d{1,14}$"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ]
               },
               {
                 "type": "null"
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ChangePasswordRequest": {
         "type": "object",
         "properties": {
           "currentPassword": {
+            "description": "Required when the account has a password; ignored when it has none",
             "type": "string",
-            "minLength": 1,
             "maxLength": 50
           },
           "newPassword": {
@@ -986,7 +2435,6 @@
           }
         },
         "required": [
-          "currentPassword",
           "newPassword",
           "confirmPassword"
         ]
@@ -1004,6 +2452,1050 @@
         "required": [
           "success",
           "timestamp"
+        ]
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "description": "Required when the account has a password",
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "CategoriesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "As stored; not translated"
+                },
+                "icon": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "shopping-cart",
+                        "zap",
+                        "wifi",
+                        "car",
+                        "baby",
+                        "building",
+                        "repeat",
+                        "credit-card",
+                        "heart-pulse",
+                        "shirt",
+                        "clapperboard",
+                        "scissors",
+                        "home",
+                        "gift",
+                        "piggy-bank",
+                        "triangle-alert",
+                        "paw-print",
+                        "graduation-cap",
+                        "tag",
+                        "utensils",
+                        "coffee",
+                        "bus",
+                        "plane",
+                        "fuel",
+                        "smartphone",
+                        "briefcase",
+                        "wallet",
+                        "dumbbell",
+                        "book-open",
+                        "gamepad",
+                        "music",
+                        "pill",
+                        "stethoscope",
+                        "shopping-bag",
+                        "wrench",
+                        "sparkles",
+                        "landmark",
+                        "banknote",
+                        "receipt",
+                        "tv",
+                        "bike",
+                        "tree-palm",
+                        "dog",
+                        "wine",
+                        "lightbulb",
+                        "droplets",
+                        "flame",
+                        "ticket",
+                        "users",
+                        "heart"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A key of the icon set; null means the icon follows the name"
+                },
+                "color": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 18,
+                  "description": "A number in the palette of the web app"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "icon",
+                "color"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreateCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Unique in the account, any case"
+          },
+          "icon": {
+            "description": "Left out, the icon follows the name",
+            "type": "string",
+            "enum": [
+              "shopping-cart",
+              "zap",
+              "wifi",
+              "car",
+              "baby",
+              "building",
+              "repeat",
+              "credit-card",
+              "heart-pulse",
+              "shirt",
+              "clapperboard",
+              "scissors",
+              "home",
+              "gift",
+              "piggy-bank",
+              "triangle-alert",
+              "paw-print",
+              "graduation-cap",
+              "tag",
+              "utensils",
+              "coffee",
+              "bus",
+              "plane",
+              "fuel",
+              "smartphone",
+              "briefcase",
+              "wallet",
+              "dumbbell",
+              "book-open",
+              "gamepad",
+              "music",
+              "pill",
+              "stethoscope",
+              "shopping-bag",
+              "wrench",
+              "sparkles",
+              "landmark",
+              "banknote",
+              "receipt",
+              "tv",
+              "bike",
+              "tree-palm",
+              "dog",
+              "wine",
+              "lightbulb",
+              "droplets",
+              "flame",
+              "ticket",
+              "users",
+              "heart"
+            ]
+          },
+          "color": {
+            "description": "A number in the palette; left out, the least used one",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CategoryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "As stored; not translated"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shopping-cart",
+                  "zap",
+                  "wifi",
+                  "car",
+                  "baby",
+                  "building",
+                  "repeat",
+                  "credit-card",
+                  "heart-pulse",
+                  "shirt",
+                  "clapperboard",
+                  "scissors",
+                  "home",
+                  "gift",
+                  "piggy-bank",
+                  "triangle-alert",
+                  "paw-print",
+                  "graduation-cap",
+                  "tag",
+                  "utensils",
+                  "coffee",
+                  "bus",
+                  "plane",
+                  "fuel",
+                  "smartphone",
+                  "briefcase",
+                  "wallet",
+                  "dumbbell",
+                  "book-open",
+                  "gamepad",
+                  "music",
+                  "pill",
+                  "stethoscope",
+                  "shopping-bag",
+                  "wrench",
+                  "sparkles",
+                  "landmark",
+                  "banknote",
+                  "receipt",
+                  "tv",
+                  "bike",
+                  "tree-palm",
+                  "dog",
+                  "wine",
+                  "lightbulb",
+                  "droplets",
+                  "flame",
+                  "ticket",
+                  "users",
+                  "heart"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A key of the icon set; null means the icon follows the name"
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18,
+            "description": "A number in the palette of the web app"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "color"
+        ]
+      },
+      "UpdateCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Unique in the account, any case"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shopping-cart",
+                  "zap",
+                  "wifi",
+                  "car",
+                  "baby",
+                  "building",
+                  "repeat",
+                  "credit-card",
+                  "heart-pulse",
+                  "shirt",
+                  "clapperboard",
+                  "scissors",
+                  "home",
+                  "gift",
+                  "piggy-bank",
+                  "triangle-alert",
+                  "paw-print",
+                  "graduation-cap",
+                  "tag",
+                  "utensils",
+                  "coffee",
+                  "bus",
+                  "plane",
+                  "fuel",
+                  "smartphone",
+                  "briefcase",
+                  "wallet",
+                  "dumbbell",
+                  "book-open",
+                  "gamepad",
+                  "music",
+                  "pill",
+                  "stethoscope",
+                  "shopping-bag",
+                  "wrench",
+                  "sparkles",
+                  "landmark",
+                  "banknote",
+                  "receipt",
+                  "tv",
+                  "bike",
+                  "tree-palm",
+                  "dog",
+                  "wine",
+                  "lightbulb",
+                  "droplets",
+                  "flame",
+                  "ticket",
+                  "users",
+                  "heart"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the icon follows the name"
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 18,
+            "description": "A number in the palette of the web app"
+          }
+        },
+        "required": [
+          "name",
+          "icon",
+          "color"
+        ]
+      },
+      "ImportPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurredAt": {
+                  "type": "string",
+                  "pattern": "^(19|20)\\d{2}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+                  "description": "Wall-clock time of the statement, without a time zone"
+                },
+                "cardLast4": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 5000,
+                  "pattern": "^[^\\0]*$"
+                },
+                "bankCategory": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\0]*$"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9]\\d{0,11})\\.\\d{2}$",
+                  "description": "Signed amount in hryvnias with two decimals; negative is money out"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "expense",
+                    "income",
+                    "transfer"
+                  ]
+                },
+                "categoryId": {
+                  "description": "Suggested category of an expense",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "imported": {
+                  "type": "boolean",
+                  "description": "Saved by an earlier import, so it will not be saved again"
+                },
+                "possibleMatch": {
+                  "description": "Only when a manual operation this row may be the same as; the person is asked",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "occurredAt": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "description": "Signed, with two decimals"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "categoryId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "occurredAt",
+                    "amount",
+                    "description",
+                    "categoryId"
+                  ]
+                }
+              },
+              "required": [
+                "occurredAt",
+                "cardLast4",
+                "description",
+                "bankCategory",
+                "amount",
+                "type",
+                "categoryId",
+                "imported"
+              ]
+            }
+          },
+          "skippedForeignCurrency": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rows of a card that is not in hryvnias, left out"
+          }
+        },
+        "required": [
+          "operations",
+          "skippedForeignCurrency"
+        ]
+      },
+      "ImportsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "description": "When the import was saved, ISO 8601"
+                },
+                "operations": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Operations it still holds"
+                }
+              },
+              "required": [
+                "id",
+                "createdAt",
+                "operations"
+              ]
+            },
+            "description": "Newest first, up to 100"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ConfirmImportRequest": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "minItems": 1,
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurredAt": {
+                  "type": "string",
+                  "pattern": "^(19|20)\\d{2}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+                  "description": "Wall-clock time of the statement, without a time zone"
+                },
+                "cardLast4": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 5000,
+                  "pattern": "^[^\\0]*$"
+                },
+                "bankCategory": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\0]*$"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9]\\d{0,11})\\.\\d{2}$",
+                  "description": "Signed amount in hryvnias with two decimals; negative is money out"
+                },
+                "categoryId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sameAsOperationId": {
+                  "description": "The manual operation this row is the same as; the row is not saved",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "occurredAt",
+                "cardLast4",
+                "description",
+                "bankCategory",
+                "amount",
+                "categoryId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      },
+      "ImportResultResponse": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "alreadyImported": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "saved",
+          "alreadyImported"
+        ]
+      },
+      "OperationMonthResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "occurredAt": {
+                  "type": "string",
+                  "pattern": "^(19|20)\\d{2}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+                  "description": "Wall-clock time of the statement, without a time zone"
+                },
+                "cardLast4": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 5000,
+                  "pattern": "^[^\\0]*$"
+                },
+                "bankCategory": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[^\\0]*$"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9]\\d{0,11})\\.\\d{2}$",
+                  "description": "Signed amount in hryvnias with two decimals; negative is money out"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "expense",
+                    "income",
+                    "transfer"
+                  ]
+                },
+                "categoryId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "isRefund": {
+                  "type": "boolean",
+                  "description": "Money given back: taken off expenses, not an income"
+                },
+                "incomeMonth": {
+                  "description": "`YYYY-MM` an income is counted in; null is the month of its date",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "occurredAt",
+                "cardLast4",
+                "description",
+                "bankCategory",
+                "amount",
+                "id",
+                "type",
+                "categoryId",
+                "isRefund",
+                "incomeMonth"
+              ]
+            },
+            "description": "One page, newest first"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Operations of the month that fit the filters"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "income": {
+                "type": "string"
+              },
+              "expenses": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "income",
+              "expenses"
+            ],
+            "description": "Over the whole month, whatever the filters; refunds are taken off expenses, which can be below zero; transfers are in neither"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "pageSize",
+          "total",
+          "totals"
+        ]
+      },
+      "CreateOperationRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date, `YYYY-MM-DD`, from 2000 to 2100"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+            "description": "Above zero, up to two decimals, in hryvnias; the sign comes from the type"
+          },
+          "categoryId": {
+            "description": "Required for an expense, optional for a refund; anything else has none",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "description": "Up to 500 characters",
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\0]*$"
+          },
+          "isRefund": {
+            "description": "An income that is money given back",
+            "type": "boolean"
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` from 2000 to 2100, for an income that is not a refund",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "income"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "amount",
+          "type"
+        ]
+      },
+      "OperationResponse": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` an income is counted in; null is the month of its date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "pattern": "^(19|20)\\d{2}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+            "description": "Wall-clock time of the statement, without a time zone"
+          },
+          "cardLast4": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "pattern": "^[^\\0]*$"
+          },
+          "bankCategory": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\0]*$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9]\\d{0,11})\\.\\d{2}$",
+            "description": "Signed amount in hryvnias with two decimals; negative is money out"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "income",
+              "transfer"
+            ]
+          },
+          "isRefund": {
+            "type": "boolean",
+            "description": "Money given back: taken off expenses, not an income"
+          }
+        },
+        "required": [
+          "categoryId",
+          "incomeMonth",
+          "occurredAt",
+          "cardLast4",
+          "description",
+          "bankCategory",
+          "amount",
+          "id",
+          "type",
+          "isRefund"
+        ]
+      },
+      "UpdateOperationRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date, `YYYY-MM-DD`, from 2000 to 2100"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$",
+            "description": "Above zero, up to two decimals, in hryvnias; the sign comes from the type"
+          },
+          "categoryId": {
+            "description": "Required for an expense, optional for a refund; anything else has none",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "description": "Up to 500 characters; only one left unchanged from a statement may be longer, up to 5000",
+            "type": "string",
+            "maxLength": 5000,
+            "pattern": "^[^\\0]*$"
+          },
+          "isRefund": {
+            "description": "An income that is money given back; left out, the saved mark stays",
+            "type": "boolean"
+          },
+          "incomeMonth": {
+            "description": "`YYYY-MM` for an income that is not a refund; left out, the saved month stays",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "income",
+              "transfer"
+            ],
+            "description": "A transfer stays `transfer`; any other can be `expense` or `income`"
+          }
+        },
+        "required": [
+          "date",
+          "amount",
+          "type"
+        ]
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "description": "Null unless the month is the current one in Kyiv",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operationCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Operations of the month, transfers too"
+          },
+          "income": {
+            "type": "string"
+          },
+          "expenses": {
+            "type": "string",
+            "description": "Less refunds; can be below zero"
+          },
+          "balance": {
+            "type": "string",
+            "description": "Income less expenses"
+          },
+          "incomeUsedPercent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without an income"
+          },
+          "previous": {
+            "type": "object",
+            "properties": {
+              "expenses": {
+                "type": "string"
+              },
+              "difference": {
+                "type": "string",
+                "description": "This month's expenses less the previous month's"
+              }
+            },
+            "required": [
+              "expenses",
+              "difference"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "categoryId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "amount": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categoryId",
+                "amount"
+              ]
+            },
+            "description": "Expenses less refunds, largest first; a null id holds refunds with no category"
+          }
+        },
+        "required": [
+          "dailyLimit",
+          "operationCount",
+          "income",
+          "expenses",
+          "balance",
+          "incomeUsedPercent",
+          "previous",
+          "categories"
+        ]
+      },
+      "PublicStatsResponse": {
+        "type": "object",
+        "properties": {
+          "recorded": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Operations of all accounts"
+          },
+          "imported": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Those of them that came from a statement"
+          }
+        },
+        "required": [
+          "recorded",
+          "imported"
         ]
       }
     }

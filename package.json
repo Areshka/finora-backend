@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Finora API",
   "private": true,
+  "packageManager": "pnpm@10.4.1",
   "license": "UNLICENSED",
   "scripts": {
     "build": "prisma generate && nest build",
@@ -14,7 +15,7 @@
     "generate:openapi": "nest build && node dist/scripts/generate-openapi.js",
     "lint": "eslint \"{src,test}/**/*.ts\" --fix",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "db:migrate": "prisma migrate dev",
@@ -26,6 +27,7 @@
   "dependencies": {
     "@nestjs/common": "^12.1.0",
     "@nestjs/core": "^12.1.0",
+    "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^12.1.0",
     "@nestjs/swagger": "^12.0.2",
     "@prisma/adapter-pg": "^7.10.0",
@@ -38,11 +40,15 @@
     "express-basic-auth": "^1.2.1",
     "express-rate-limit": "^8.7.0",
     "ioredis": "^6.0.0",
+    "jose": "^6.3.1",
     "nestjs-zod": "^5.5.0",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.0",
     "pino": "^10.3.1",
+    "read-excel-file": "^9.3.27",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "unzipper-esm": "^0.13.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {

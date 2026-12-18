@@ -1,0 +1,58 @@
+enum OperationType {
+  EXPENSE
+  INCOME
+  // Between the person's own cards: neither an expense nor income
+  TRANSFER
+}
+
+model Operation {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  type         OperationType
+  // In hryvnias; negative is money out
+  amount       Decimal       @db.Decimal(14, 2)
+  // The wall-clock time of the statement, which names no time zone
+  occurredAt   DateTime      @db.Timestamp(0)
+  cardLast4    String?       @db.VarChar(4)
+  description  String
+  bankCategory String
+  categoryId   String?       @db.Uuid
+  // Money given back: an income that is taken off expenses, and may name a category
+  isRefund     Boolean       @default(false)
+  // First day of the month an income is counted in instead of the month of its date
+  incomeMonth  DateTime?     @db.Date
+  // Recognises the operation in a later statement; written once, at import. Empty for a manual one
+  sourceKey    String?
+  // One per confirmed import. Empty for a manual operation
+  importId     String?       @db.Uuid
+  createdAt    DateTime      @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id])
+  // Statement rows skipped as the same as this manual operation
+  sameRows IgnoredSourceKey[]
+
+  @@index([userId, occurredAt])
+  @@index([userId, incomeMonth])
+  @@index([userId, sourceKey])
+  @@index([userId, importId])
+  @@map("operations")
+}
+
+// A key the statement no longer adds: its operation was deleted, or it is the same as a manual one
+model IgnoredSourceKey {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  sourceKey         String
+  // The manual operation the row is the same as; deleting it brings the row back.
+  // Empty for a deleted imported operation
+  manualOperationId String?  @db.Uuid
+  createdAt         DateTime @default(now())
+
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manualOperation Operation? @relation(fields: [manualOperationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sourceKey])
+  @@index([manualOperationId])
+  @@map("ignored_source_keys")
+}

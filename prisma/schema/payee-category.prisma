@@ -1,0 +1,13 @@
+// The category last confirmed for a payee, suggested at the next import
+model PayeeCategory {
+  userId     String @db.Uuid
+  // Lowercased and trimmed
+  payee      String
+  categoryId String @db.Uuid
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, payee])
+  @@map("payee_categories")
+}
