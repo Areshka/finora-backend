@@ -3,8 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main, develop]
+  # Not develop: a pull request already runs the checks for it
   push:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
