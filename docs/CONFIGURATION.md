@@ -24,7 +24,10 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `SMTP_PORT` | `1025` | Mail server port |
 | `SMTP_SECURE` | `false` | `true` for TLS from the start (port 465); otherwise STARTTLS is used when offered |
 | `SMTP_USER`, `SMTP_PASSWORD` | unset | Mail account; without a user no authentication is sent |
-| `MAIL_FROM` | `Finora <no-reply@finora.local>` | Sender of every email |
+| `MAIL_FROM` | `Finora <no-reply@finora.local>` | Sender of every email; with Brevo its address must be a confirmed sender |
+| `MAIL_PROVIDER` | `smtp` | `smtp` or `brevo` |
+| `BREVO_API_KEY` | unset | API key of Brevo; required when `MAIL_PROVIDER=brevo`, otherwise the API does not start |
+| `BREVO_API_URL` | `https://api.brevo.com` | Only a localhost address is accepted instead, for the fake Brevo of the tests |
 | `GOOGLE_CLIENT_ID` | unset | OAuth client that Google ID tokens must be issued for; without it Google sign-in answers `503` |
 | `GOOGLE_ISSUER` | `https://accounts.google.com` | Only a `localhost` address may replace it, for tests |
 | `DISABLE_RATE_LIMITING` | unset | `true` skips the rate limiter |
@@ -38,6 +41,8 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 ## Email
 
 Locally `pnpm docker:deps` starts Mailpit, which keeps every email: http://localhost:8025. In a deployment point the `SMTP_*` variables at a real server, for example a Gmail mailbox with an app password (`smtp.gmail.com`, port 465, `SMTP_SECURE=true`).
+
+Some hosts close outgoing SMTP (Railway Hobby). There set `MAIL_PROVIDER=brevo` and `BREVO_API_KEY`: the codes go to Brevo over HTTPS, from the address of `MAIL_FROM`, which must be a sender confirmed in Brevo. A failed request is logged with its status or network code only, never the key, the recipient or the response body.
 
 ## Google sign-in
 
