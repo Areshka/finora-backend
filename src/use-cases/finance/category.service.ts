@@ -168,14 +168,24 @@ export class CategoryService {
           WHERE "userId" = ${userId}::uuid AND id::text = ANY(${ids}::text[])
           ORDER BY id FOR UPDATE`
 
-      if (!own.some((category) => category.id === id) || (moveTo && own.length < 2)) {
+      if (!own.some((category) => category.id === id)) {
         throw new NotFoundException('Category not found')
+      }
+
+      // Missing and foreign answer the same
+      if (moveTo && own.length < 2) {
+        throw new UnprocessableEntityException({
+          errors: { moveTo: ['Choose another category'] },
+        })
       }
 
       const operations = await tx.operation.count({ where: { userId, categoryId: id } })
 
       if (operations && !moveTo) {
-        throw new ConflictException(`The category holds ${operations} operations`)
+        throw new ConflictException({
+          message: `The category holds ${operations} operations`,
+          operations,
+        })
       }
 
       if (moveTo) {

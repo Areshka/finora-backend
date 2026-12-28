@@ -17,6 +17,8 @@ export interface BaseErrorResponse {
   requestId?: string
   error?: string
   errors?: Record<string, string[]>
+  /** How many operations a category holds, beside `error` when it cannot be deleted */
+  operations?: number
 }
 
 export abstract class BaseExceptionFilter {

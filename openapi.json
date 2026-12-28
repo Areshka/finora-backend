@@ -1207,7 +1207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/DeleteCategoryConflictResponse"
                 }
               }
             }
@@ -2808,6 +2808,53 @@
           "name",
           "icon",
           "color"
+        ]
+      },
+      "DeleteCategoryConflictResponse": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "error": {
+            "description": "Message to show to the user",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Messages per request field, sent instead of `error`",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "operations": {
+            "description": "How many operations it holds; left out when it changed meanwhile",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "timestamp",
+          "path",
+          "statusCode"
         ]
       },
       "ImportPreviewResponse": {
