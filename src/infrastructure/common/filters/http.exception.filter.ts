@@ -6,6 +6,7 @@ import { BaseExceptionFilter, BaseErrorResponse } from './base.exception.filter'
 interface HttpExceptionResponse {
   message?: string | string[]
   errors?: Record<string, string[]>
+  operations?: number
 }
 
 @Catch(HttpException)
@@ -28,7 +29,10 @@ export class HttpExceptionFilter extends BaseExceptionFilter implements Exceptio
 
     const message = Array.isArray(response.message) ? response.message.join(', ') : response.message
 
-    return { error: message ?? exception.message }
+    return {
+      error: message ?? exception.message,
+      ...(response.operations !== undefined && { operations: response.operations }),
+    }
   }
 
   protected getStatusCode(exception: HttpException): number {

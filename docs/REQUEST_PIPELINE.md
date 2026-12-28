@@ -46,6 +46,8 @@ The body carries either `error` (a message the frontend shows) or `errors` (mess
 }
 ```
 
+A refusal to delete a category that holds operations also carries `operations`, their number, beside `error`. The filter passes no other field of an exception on.
+
 The filter also sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `X-XSS-Protection: 1; mode=block`.
 
 Prisma codes mapped to HTTP:
