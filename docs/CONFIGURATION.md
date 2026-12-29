@@ -15,7 +15,7 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `LOG_LEVEL` | `info` | Pino level: `trace`, `debug`, `info`, `warn`, `error`, `fatal` |
 | `PRETTY_LOGGING` | `false` | Colorized logs when `true`. Also on when `NODE_ENV=development` |
 | `API_ADMIN_USER` | `admin` | Basic auth for `/reference` |
-| `API_ADMIN_PASSWORD` | `password` | Basic auth for `/reference` |
+| `API_ADMIN_PASSWORD` | `password` | Basic auth for `/reference`. With `NODE_ENV=production` the API does not start while it is `password` or empty |
 | `CORS_ORIGIN` | `http://localhost:3001` | Allowed browser origins |
 | `DATABASE_URL` | required | Prisma adapter |
 | `REDIS_URL` | required | `ioredis` |
@@ -30,6 +30,7 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `BREVO_API_URL` | `https://api.brevo.com` | Only a localhost address is accepted instead, for the fake Brevo of the tests |
 | `GOOGLE_CLIENT_ID` | unset | OAuth client that Google ID tokens must be issued for; without it Google sign-in answers `503` |
 | `GOOGLE_ISSUER` | `https://accounts.google.com` | Only a `localhost` address may replace it, for tests |
+| `CLIENT_IP_HEADER` | unset | Header in which the hosting proxy puts the client's address (Railway: `x-real-ip`); the rate limit is counted by it. Without it all clients behind a proxy share one limit. Leave unset when the API is reached directly |
 | `DISABLE_RATE_LIMITING` | unset | `true` skips the rate limiter |
 | `PERFORMANCE_TESTING` | unset | `true` skips the rate limiter |
 | `SENTRY_DSN` | unset | Sentry, production only |
@@ -60,7 +61,7 @@ Credentials, methods, and allowed headers are not customized.
 
 | Option | Value |
 | --- | --- |
-| `retryAttempts` | 3 |
+| `retryAttempts` | 3 per command; reconnecting itself never stops |
 | `retryDelay` | 1000 ms, capped at 2000 ms per attempt |
 | `ttl` | 300 seconds. Stored for callers; `RedisService.set` uses the `ttlSeconds` argument you pass, not this default |
 

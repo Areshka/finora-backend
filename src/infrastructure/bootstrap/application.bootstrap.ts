@@ -3,6 +3,7 @@ import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger'
 import { apiReference } from '@scalar/nestjs-api-reference'
 import * as Sentry from '@sentry/nestjs'
 import { nodeProfilingIntegration } from '@sentry/profiling-node'
+import { json } from 'express'
 import basicAuth from 'express-basic-auth'
 import { cleanupOpenApiDoc } from 'nestjs-zod'
 
@@ -153,9 +154,13 @@ export class ApplicationBootstrap {
   }
 
   private setupMiddlewares(): void {
-    this.app.useBodyParser('json', { limit: '10mb' })
-    this.app.use(bodyParseErrorMiddleware)
+    // Before the parsers, so that a refused request is never read
     this.app.use(rateLimiterMiddleware)
+    // Only a confirmed statement is large: up to 10,000 operations
+    this.app.use('/api/v1/imports', json({ limit: '10mb' }))
+    // Registered explicitly: Nest skips its own parser once it sees the one above
+    this.app.useBodyParser('json', { limit: '100kb' })
+    this.app.use(bodyParseErrorMiddleware)
   }
 
   private setupCors(): void {

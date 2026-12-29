@@ -7,7 +7,7 @@
 1. If `NODE_ENV=production`, initialize Sentry with the profiling integration.
 2. `NestFactory.create(AppModule)` with `rawBody: true` and `LoggerService` as the Nest logger.
 3. CORS from `config.cors`.
-4. JSON body parser, limit 10mb, then the rate limiter.
+4. The rate limiter (by the address in `CLIENT_IP_HEADER`, else that of the connection), then the JSON body parsers: 10mb for `/api/v1/imports`, 100kb for everything else.
 5. `GET /reference` — HTTP basic auth, then Scalar rendered from the OpenAPI document (`cleanupOpenApiDoc` from `nestjs-zod`).
 6. Global filters: `HttpExceptionFilter`, `PrismaExceptionFilter`.
 7. Global interceptor: `RestLoggingInterceptor`.
