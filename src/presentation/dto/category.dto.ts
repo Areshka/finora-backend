@@ -3,6 +3,8 @@ import { z } from 'zod'
 
 import { CATEGORY_ICONS } from '@use-cases/finance/category-icons'
 
+import { ErrorResponseSchema } from './common.dto'
+
 export const CategorySchema = z.object({
   id: z.string(),
   name: z.string().describe('As stored; not translated'),
@@ -47,5 +49,16 @@ export class DeleteCategoryQuery extends createZodDto(
       .uuid()
       .optional()
       .describe('Another category of the account that takes the operations; needed if it has any'),
+  }),
+) {}
+
+export class DeleteCategoryConflictResponse extends createZodDto(
+  ErrorResponseSchema.extend({
+    operations: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe('How many operations it holds; left out when it changed meanwhile'),
   }),
 ) {}

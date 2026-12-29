@@ -31,6 +31,7 @@ import {
   CategoryIdParam,
   CategoryResponse,
   CreateCategoryRequest,
+  DeleteCategoryConflictResponse,
   DeleteCategoryQuery,
   UpdateCategoryRequest,
 } from '@presentation/dto/category.dto'
@@ -87,7 +88,7 @@ export class CategoryController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ type: ErrorResponse })
   @ApiConflictResponse({
-    type: ErrorResponse,
+    type: DeleteCategoryConflictResponse,
     description: 'It holds operations and no `moveTo` is given, or it changed meanwhile',
   })
   remove(

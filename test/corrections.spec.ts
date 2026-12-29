@@ -560,7 +560,10 @@ describe('Corrections of operations and categories', () => {
       const refused = await call('DELETE', `categories/${food}`, token)
 
       expect(refused.status).toBe(409)
-      expect(refused.body.error).toContain('2')
+      expect(refused.body).toMatchObject({
+        error: 'The category holds 2 operations',
+        operations: 2,
+      })
       expect((await categories(token)).has('Продукти')).toBe(true)
       expect((await month(token)).body.total).toBe(2)
     })
@@ -598,7 +601,7 @@ describe('Corrections of operations and categories', () => {
       expect(payees.rows).toEqual([{ categoryId: car }])
     })
 
-    it('refuses moveTo that is the same or of another account, changing nothing (REQ-09)', async () => {
+    it('refuses moveTo that is the same, missing or of another account, changing nothing (REQ-09)', async () => {
       const token = await account()
       const other = await account()
       const food = (await categories(token)).get('Продукти')!
@@ -606,7 +609,18 @@ describe('Corrections of operations and categories', () => {
       await add(token, expense(food))
 
       expect((await call('DELETE', `categories/${food}?moveTo=${food}`, token)).status).toBe(422)
-      expect((await call('DELETE', `categories/${food}?moveTo=${foreign}`, token)).status).toBe(404)
+      const missing = crypto.randomUUID()
+      for (const moveTo of [foreign, missing]) {
+        const refused = await call('DELETE', `categories/${food}?moveTo=${moveTo}`, token)
+
+        expect(refused.status).toBe(422)
+        expect(refused.body.errors).toEqual({ moveTo: ['Choose another category'] })
+        expect(refused.body.error).toBeUndefined()
+      }
+      expect((await call('DELETE', `categories/${missing}?moveTo=${food}`, token)).status).toBe(404)
+      expect((await call('DELETE', `categories/${missing}?moveTo=${foreign}`, token)).status).toBe(
+        404,
+      )
       expect((await call('DELETE', `categories/${food}?moveTo=nope`, token)).status).toBe(422)
       expect((await categories(token)).has('Продукти')).toBe(true)
       expect((await month(token)).body.data![0].categoryId).toBe(food)
@@ -927,7 +941,7 @@ describe('Corrections of operations and categories', () => {
   })
 
   describe('another account (INV-1)', () => {
-    it('answers 404 for foreign ids and changes nothing', async () => {
+    it('answers foreign ids like missing ones and changes nothing', async () => {
       const first = await account()
       const second = await account()
       const food = (await categories(first)).get('Продукти')!
@@ -950,7 +964,7 @@ describe('Corrections of operations and categories', () => {
         await call('DELETE', `imports/${importId}`, second),
       ]
 
-      expect(results.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404])
+      expect(results.map(({ status }) => status)).toEqual([404, 404, 404, 422, 404])
       const stored = (await month(first)).body.data!
       expect(stored).toHaveLength(2)
       expect(stored.find(({ id }) => id === operation.id)).toMatchObject({ amount: '-1234.56' })

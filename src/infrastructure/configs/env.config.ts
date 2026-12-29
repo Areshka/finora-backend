@@ -10,6 +10,12 @@ export const envSchema = z
     ENV_NAME: z.string().default('development'),
     VERSION: z.string().default('latest'),
     HTTP_PORT: z.string().default('3000').transform(Number),
+    // The header in which the hosting proxy puts the address of the client, such as `x-real-ip`.
+    // Empty when the API is reached directly: a client could write the header itself
+    CLIENT_IP_HEADER: z
+      .string()
+      .optional()
+      .transform((val) => val?.toLowerCase() || undefined),
     NODE_ENV: z.string().default('development'),
     // Logging
     LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
@@ -91,6 +97,14 @@ export const envSchema = z
     message: 'BREVO_API_KEY is required when MAIL_PROVIDER is brevo',
     path: ['BREVO_API_KEY'],
   })
+  .refine(
+    (config) =>
+      config.NODE_ENV !== 'production' || !['', 'password'].includes(config.API_ADMIN_PASSWORD),
+    {
+      message: 'Set your own API_ADMIN_PASSWORD in production',
+      path: ['API_ADMIN_PASSWORD'],
+    },
+  )
 
 export type EnvConfig = z.infer<typeof envSchema>
 

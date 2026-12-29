@@ -12,12 +12,8 @@ export class RedisService implements OnModuleDestroy {
   constructor() {
     this.redis = new Redis(redisConfig.url, {
       maxRetriesPerRequest: redisConfig.retryAttempts,
-      retryStrategy: (times: number): number | null => {
-        if (times > redisConfig.retryAttempts) {
-          return null
-        }
-        return Math.min(times * redisConfig.retryDelay, 2000)
-      },
+      // Never gives up: a client that stops reconnecting stays dead until the API restarts
+      retryStrategy: (times: number): number => Math.min(times * redisConfig.retryDelay, 2000),
       enableReadyCheck: true,
     })
 

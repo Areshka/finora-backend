@@ -7,7 +7,7 @@
 1. If `NODE_ENV=production`, initialize Sentry with the profiling integration.
 2. `NestFactory.create(AppModule)` with `rawBody: true` and `LoggerService` as the Nest logger.
 3. CORS from `config.cors`.
-4. JSON body parser, limit 10mb, then the rate limiter.
+4. The rate limiter (by the address in `CLIENT_IP_HEADER`, else that of the connection), then the JSON body parsers: 10mb for `/api/v1/imports`, 100kb for everything else.
 5. `GET /reference` — HTTP basic auth, then Scalar rendered from the OpenAPI document (`cleanupOpenApiDoc` from `nestjs-zod`).
 6. Global filters: `HttpExceptionFilter`, `PrismaExceptionFilter`.
 7. Global interceptor: `RestLoggingInterceptor`.
@@ -45,6 +45,8 @@ The body carries either `error` (a message the frontend shows) or `errors` (mess
   "requestId": "trace id of the request"
 }
 ```
+
+A refusal to delete a category that holds operations also carries `operations`, their number, beside `error`. The filter passes no other field of an exception on.
 
 The filter also sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `X-XSS-Protection: 1; mode=block`.
 
